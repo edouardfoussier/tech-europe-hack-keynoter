@@ -1,6 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import {
+  DisplayTitle,
+  Eyebrow,
+  PaperPanel,
+  SerifEm,
+} from "@/components/editorial/editorial";
+import { Button } from "@/components/ui/button";
 
 const AVATAR_BASE =
   process.env.NEXT_PUBLIC_ANAM_URL ?? "http://127.0.0.1:9002";
@@ -10,73 +17,83 @@ export default function QAPage() {
   const [open, setOpen] = useState(false);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-8 px-6 py-12">
-      <header className="flex flex-col gap-2">
-        <span className="text-xs uppercase tracking-[0.16em] text-emerald-400">
-          Live Q&amp;A · powered by Anam
-        </span>
-        <h1 className="text-4xl font-semibold tracking-tight text-slate-100">
-          Got questions about Keynoter?
-        </h1>
-        <p className="max-w-xl text-base text-slate-400">
-          Édouard is on call. Click the button, allow your mic, and ask him
-          anything live — the pipeline, the partners, the stack, the team.
-          Real face, real voice, real-time.
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 py-16 sm:py-24">
+      <header className="flex flex-col gap-5">
+        <Eyebrow>Live Q&amp;A · realtime avatar</Eyebrow>
+        <DisplayTitle as="h1" size="xl">
+          Talk to <SerifEm>Édouard</SerifEm>, live.
+        </DisplayTitle>
+        <p className="max-w-xl text-base sm:text-lg text-[color:var(--ink-2)] leading-relaxed">
+          One click and you&apos;re in a real conversation with the presenter
+          — his face, his voice, grounded in everything Keynoter does. Ask the
+          pipeline, the stack, the partners, the team. Real-time over WebRTC.
         </p>
       </header>
 
       {!open ? (
-        <section className="flex flex-col items-start gap-6 rounded-md border border-slate-800 bg-slate-900 p-8">
+        <PaperPanel className="gap-6">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-2xl">
+            <div
+              className="flex h-14 w-14 items-center justify-center rounded-full text-2xl"
+              style={{ background: "color-mix(in oklab, var(--brand) 12%, transparent)" }}
+              aria-hidden
+            >
               🎙️
             </div>
-            <div>
-              <div className="text-sm font-medium text-slate-200">
-                Édouard Foussier — co-founder
-              </div>
-              <div className="text-xs text-slate-500">
-                Built Keynoter at the Paris AI Hackathon · May 2026
-              </div>
+            <div className="flex flex-col gap-0.5">
+              <p className="font-display text-lg text-[color:var(--ink)]">
+                Édouard Foussier
+              </p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[color:var(--ink-3)]">
+                Keynoter co-founder · Paris AI Hackathon · May 2026
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
-          >
-            <span className="h-2 w-2 animate-pulse rounded-full bg-slate-950" />
-            Connect with Édouard
-          </button>
-          <p className="text-xs text-slate-500">
-            ~1s latency · runs through Anam · your face + voice on the avatar
-            side, your mic on this side.
+
+          <p className="text-sm text-[color:var(--ink-2)] leading-relaxed">
+            Click below to open the live channel. We&apos;ll ask for your mic.
+            Édouard answers in his own cloned voice, with a ~1s round-trip.
           </p>
-        </section>
-      ) : (
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="text-xs uppercase tracking-wide text-slate-500">
-              Live with Édouard
-            </div>
-            <button
+
+          <div className="flex items-center justify-between gap-4 pt-2">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[color:var(--ink-3)]">
+              ~1s latency · powered by Anam
+            </p>
+            <Button
               type="button"
+              size="lg"
+              className="btn-pill"
+              onClick={() => setOpen(true)}
+            >
+              Connect with Édouard →
+            </Button>
+          </div>
+        </PaperPanel>
+      ) : (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <Eyebrow>Live with Édouard</Eyebrow>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
               onClick={() => setOpen(false)}
-              className="rounded border border-slate-700 px-3 py-1 text-xs text-slate-400 hover:border-red-500 hover:text-red-300"
             >
               End call
-            </button>
+            </Button>
           </div>
           <iframe
             title="Live Q&A with Édouard"
             src={AVATAR_URL}
             allow="camera; microphone; autoplay"
-            className="h-[760px] w-full rounded-md border border-slate-800 bg-black"
+            className="h-[720px] w-full rounded-2xl border border-[color:var(--line)] bg-black shadow-lg"
           />
-          <p className="text-xs text-slate-500">
-            If the avatar doesn&apos;t load, make sure the Anam spike server is
-            running on{" "}
-            <code className="font-mono text-slate-400">{AVATAR_URL}</code>.
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[color:var(--ink-3)]">
+            Anam spike must be running on{" "}
+            <span className="text-[color:var(--ink-2)] normal-case">
+              {AVATAR_BASE}
+            </span>{" "}
+            · see <code className="font-mono">anam-spike/README.md</code>
           </p>
         </section>
       )}
