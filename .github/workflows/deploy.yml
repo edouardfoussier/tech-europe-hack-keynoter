@@ -5,42 +5,53 @@ on:
     branches: [main]
   workflow_dispatch:
 
+env:
+  IMAGE: ghcr.io/leopoldtr/keynoter
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
 
-      - name: Build Docker image
-        run: docker build -t keynoter:latest .
-
-      - name: Save Docker image
-        run: docker save keynoter:latest | gzip > keynoter.tar.gz
-
-      - name: Copy image to server
-        uses: appleboy/scp-action@v0.1.7
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
         with:
-          host: 51.68.32.221
-          username: ubuntu
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: keynoter.tar.gz
-          target: /tmp
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max
 
       - name: Deploy on server
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE: ${{ env.IMAGE }}
+          SHA: ${{ github.sha }}
         with:
           host: 51.68.32.221
           username: ubuntu
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: IMAGE,SHA
           script: |
-            docker load < /tmp/keynoter.tar.gz
-            rm /tmp/keynoter.tar.gz
             mkdir -p /opt/keynoter/workspaces
-            cat > /opt/keynoter/docker-compose.yml << 'COMPOSE'
+            cat > /opt/keynoter/docker-compose.yml << COMPOSE
             services:
               app:
-                image: keynoter:latest
+                image: ${IMAGE}:${SHA}
                 container_name: keynoter
                 restart: unless-stopped
                 env_file: .env
@@ -48,7 +59,7 @@ jobs:
                   - ./workspaces:/app/workspaces
                 labels:
                   - traefik.enable=true
-                  - traefik.http.routers.keynoter.rule=Host(`keynoter.tripot.dev`)
+                  - traefik.http.routers.keynoter.rule=Host(\`keynoter.tripot.dev\`)
                   - traefik.http.routers.keynoter.tls.certresolver=le
                   - traefik.http.services.keynoter.loadbalancer.server.port=3000
                 networks:
@@ -58,5 +69,6 @@ jobs:
                 external: true
             COMPOSE
             cd /opt/keynoter
+            docker pull ${IMAGE}:${SHA}
             docker compose up -d --force-recreate --wait --wait-timeout 120
             docker image prune -f
