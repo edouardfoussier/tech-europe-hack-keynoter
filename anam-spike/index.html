@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keynoter live Q&A — Anam spike</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --panel: #141821;
+      --border: #232936;
+      --text: #e6eaf2;
+      --muted: #8b94a7;
+      --accent: #7c5cff;
+      --accent-hover: #9479ff;
+      --danger: #ff5c7a;
+      --ok: #2cd07a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 24px; font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+    input[type=file], input[type=text], select {
+      width: 100%;
+      padding: 8px 10px;
+      background: #0e1219;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font: inherit;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: transparent; color: var(--text); }
+    button.danger { background: var(--danger); }
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #0e1219;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 38px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .status.error { color: var(--danger); border-color: var(--danger); }
+    .status.ok { color: var(--ok); border-color: var(--ok); }
+    .video-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    video {
+      width: 100%; height: 100%; object-fit: cover; background: #000;
+    }
+    .placeholder {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 14px; text-align: center; padding: 24px;
+    }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .tag {
+      display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px;
+      background: #232936; color: var(--muted); margin-left: 6px;
+    }
+    .text-input {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+    }
+    .text-input input { flex: 1; }
+    .text-input button { width: auto; margin-top: 0; padding: 8px 14px; }
+    .source-row { display: flex; gap: 8px; margin-top: 6px; }
+    .source-row button { margin-top: 0; }
+    .webcam-modal {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .webcam-modal.open { display: flex; }
+    .webcam-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 520px;
+      width: 100%;
+    }
+    .webcam-card video, .webcam-card img {
+      width: 100%; aspect-ratio: 4/3; object-fit: cover;
+      background: #000; border-radius: 8px;
+    }
+    .webcam-card .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .webcam-card .actions button { margin-top: 0; }
+    .preview-thumb {
+      margin-top: 8px;
+      width: 100%; aspect-ratio: 1;
+      max-height: 140px; object-fit: cover;
+      border-radius: 8px;
+      display: none;
+    }
+    .preview-thumb.shown { display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Keynoter live Q&A — Anam spike</h1>
+    <p class="sub">Upload your photo, pick a voice, hit Start. Conversation runs over WebRTC with sub-second latency. Closes automatically when you leave the tab.</p>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>1 · Avatar from photo</h2>
+        <label>Photo source</label>
+        <div class="source-row">
+          <button id="takePhotoBtn" type="button" class="secondary">Take photo</button>
+          <button id="pickFileBtn" type="button" class="secondary">Upload file</button>
+        </div>
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" style="display:none" />
+        <img id="photoPreview" class="preview-thumb" alt="photo preview" />
+        <label>Display name</label>
+        <input id="avatarName" type="text" value="Édouard" />
+        <button id="createAvatarBtn" disabled>Create avatar</button>
+        <button id="resetAvatarBtn" class="secondary" type="button" style="margin-top:6px">Forget saved avatar</button>
+        <div id="avatarStatus" class="status">Take a webcam photo or upload one (front-facing, well-lit).</div>
+
+        <h2 style="margin-top: 24px;">2 · Voice</h2>
+        <label>Voice <span class="tag">free tier = stock voices only</span></label>
+        <select id="voiceSel"><option value="">Loading…</option></select>
+        <div id="voiceStatus" class="status">Voice cloning needs the Professional plan. Pick the closest stock voice for the spike.</div>
+
+        <h2 style="margin-top: 24px;">3 · Start</h2>
+        <button id="startBtn" disabled>Start conversation</button>
+        <button id="stopBtn" class="danger" disabled>End conversation</button>
+        <div id="sessionStatus" class="status">Create an avatar (or pick an existing one in the Anam Lab) to enable Start.</div>
+      </div>
+
+      <div class="panel" style="display: flex; flex-direction: column;">
+        <h2>Live persona</h2>
+        <div class="video-wrap">
+          <video id="personaVideo" autoplay playsinline></video>
+          <div id="videoPlaceholder" class="placeholder">Avatar video will stream here once the conversation starts.</div>
+        </div>
+        <div class="text-input">
+          <input id="msg" type="text" placeholder="Type a question (or just talk into your mic)" disabled />
+          <button id="sendBtn" disabled>Send</button>
+        </div>
+        <p class="sub" style="margin-top: 16px;">
+          Tip: Anam caps free conversations to ~3 min. The session also auto-ends when you close the tab so you don't burn credits.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="webcamModal" class="webcam-modal" role="dialog" aria-modal="true">
+    <div class="webcam-card">
+      <h2 style="margin-top:0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Webcam capture</h2>
+      <video id="webcamPreview" autoplay playsinline muted></video>
+      <img id="webcamShot" alt="captured photo" style="display:none" />
+      <div class="actions">
+        <button id="webcamCancel" class="secondary" type="button">Cancel</button>
+        <button id="webcamCapture" type="button">Capture</button>
+        <button id="webcamRetake" class="secondary" type="button" style="display:none">Retake</button>
+        <button id="webcamUse" type="button" style="display:none">Use this photo</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@anam-ai/js-sdk@latest";
+
+    const $ = (id) => document.getElementById(id);
+    const photoInput = $("photo");
+    const pickFileBtn = $("pickFileBtn");
+    const takePhotoBtn = $("takePhotoBtn");
+    const photoPreview = $("photoPreview");
+    const avatarName = $("avatarName");
+    const createAvatarBtn = $("createAvatarBtn");
+    const avatarStatus = $("avatarStatus");
+    const voiceSel = $("voiceSel");
+    const voiceStatus = $("voiceStatus");
+    const startBtn = $("startBtn");
+    const stopBtn = $("stopBtn");
+    const sessionStatus = $("sessionStatus");
+    const placeholder = $("videoPlaceholder");
+    const msgInput = $("msg");
+    const sendBtn = $("sendBtn");
+    const webcamModal = $("webcamModal");
+    const webcamPreview = $("webcamPreview");
+    const webcamShot = $("webcamShot");
+    const webcamCapture = $("webcamCapture");
+    const webcamRetake = $("webcamRetake");
+    const webcamUse = $("webcamUse");
+    const webcamCancel = $("webcamCancel");
+    const resetAvatarBtn = $("resetAvatarBtn");
+
+    // Pre-fill the user's own assets if previously created / configured.
+    const DEFAULT_VOICE_ID = "d18d0f79-0526-42e4-9a9e-ebf421fb62f0"; // "Ed's voice"
+    let avatarId = localStorage.getItem("anam:avatarId") || null;
+    let photoBlob = null;  // current photo to upload (File or Blob)
+    let anamClient = null;
+
+    if (avatarId) {
+      // Restore previous avatar
+      setTimeout(() => {
+        setStatus(avatarStatus, `Reusing saved avatar (${avatarId.slice(0,8)}…). Take a new photo to replace it.`, "ok");
+        startBtn.disabled = false;
+      }, 0);
+    }
+
+    const setStatus = (el, msg, kind = "") => {
+      el.textContent = msg;
+      el.className = "status" + (kind ? " " + kind : "");
+    };
+    const apiErr = async (r) => {
+      const t = await r.text();
+      try { const j = JSON.parse(t); return j.detail || t; } catch { return t; }
+    };
+
+    async function loadVoices() {
+      try {
+        const r = await fetch("/api/voices?search=");
+        if (!r.ok) {
+          setStatus(voiceStatus, "Can't load voices — " + (await apiErr(r)), "error");
+          return;
+        }
+        const { data = [] } = await r.json();
+        voiceSel.innerHTML = "";
+        const placeholderOpt = document.createElement("option");
+        placeholderOpt.value = "";
+        placeholderOpt.textContent = "— Anam default voice —";
+        voiceSel.appendChild(placeholderOpt);
+        for (const v of data) {
+          const o = document.createElement("option");
+          o.value = v.id;
+          const tags = [v.gender, v.country, ...(v.displayTags || [])].filter(Boolean).join(" · ");
+          o.textContent = `${v.displayName}${tags ? " — " + tags : ""}`;
+          voiceSel.appendChild(o);
+        }
+        // Auto-select the user's own cloned voice if it's in the catalog.
+        if ([...voiceSel.options].some((o) => o.value === DEFAULT_VOICE_ID)) {
+          voiceSel.value = DEFAULT_VOICE_ID;
+          setStatus(voiceStatus, `Auto-selected your cloned voice (Ed's voice).`, "ok");
+        } else {
+          // Cloned voice is past the first page — fetch it directly and prepend.
+          try {
+            const rv = await fetch(`/api/voice/${DEFAULT_VOICE_ID}`);
+            if (rv.ok) {
+              const v = await rv.json();
+              const o = document.createElement("option");
+              o.value = v.id;
+              o.textContent = `🎙 ${v.displayName} (your cloned voice)`;
+              // Insert right after the "default" placeholder option.
+              voiceSel.insertBefore(o, voiceSel.options[1] || null);
+              voiceSel.value = v.id;
+              setStatus(voiceStatus, `Loaded ${data.length} stock voices + your cloned voice (auto-selected).`, "ok");
+            } else {
+              setStatus(voiceStatus, `Loaded ${data.length} voices, but your cloned voice (${DEFAULT_VOICE_ID.slice(0,8)}…) couldn't be fetched.`, "error");
+            }
+          } catch (e) {
+            setStatus(voiceStatus, `Loaded ${data.length} voices. Cloned voice fetch failed: ${e.message}`, "error");
+          }
+        }
+      } catch (e) {
+        setStatus(voiceStatus, "Network error loading voices: " + e.message, "error");
+      }
+    }
+
+    // ===== Webcam capture =====
+    let webcamStream = null;
+
+    function showPhotoPreview(blobOrUrl, filename) {
+      const url = typeof blobOrUrl === "string" ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+      photoPreview.src = url;
+      photoPreview.classList.add("shown");
+      createAvatarBtn.disabled = false;
+      setStatus(avatarStatus, `Photo ready (${filename || "captured"}). Click Create avatar.`);
+    }
+
+    resetAvatarBtn.addEventListener("click", () => {
+      localStorage.removeItem("anam:avatarId");
+      avatarId = null;
+      startBtn.disabled = true;
+      setStatus(avatarStatus, "Saved avatar cleared. Take a new photo to create one.");
+      setStatus(sessionStatus, "Create an avatar to enable Start.");
+    });
+
+    pickFileBtn.addEventListener("click", () => photoInput.click());
+    photoInput.addEventListener("change", () => {
+      const f = photoInput.files?.[0];
+      if (!f) return;
+      photoBlob = f;
+      showPhotoPreview(f, f.name);
+    });
+
+    takePhotoBtn.addEventListener("click", async () => {
+      webcamModal.classList.add("open");
+      webcamPreview.style.display = "block";
+      webcamShot.style.display = "none";
+      webcamCapture.style.display = "";
+      webcamRetake.style.display = "none";
+      webcamUse.style.display = "none";
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: "user" },
+          audio: false,
+        });
+        webcamPreview.srcObject = webcamStream;
+      } catch (e) {
+        setStatus(avatarStatus, "Webcam blocked: " + e.message + " — try uploading a file instead.", "error");
+        closeWebcam();
+      }
+    });
+
+    function closeWebcam() {
+      webcamModal.classList.remove("open");
+      if (webcamStream) {
+        webcamStream.getTracks().forEach((t) => t.stop());
+        webcamStream = null;
+      }
+      webcamPreview.srcObject = null;
+      if (webcamShot.src && webcamShot.src.startsWith("blob:")) URL.revokeObjectURL(webcamShot.src);
+      webcamShot.removeAttribute("src");
+    }
+
+    webcamCancel.addEventListener("click", closeWebcam);
+
+    webcamCapture.addEventListener("click", () => {
+      if (!webcamStream) return;
+      const track = webcamStream.getVideoTracks()[0];
+      const { width, height } = track.getSettings();
+      const canvas = document.createElement("canvas");
+      canvas.width = width || 1280;
+      canvas.height = height || 960;
+      const ctx = canvas.getContext("2d");
+      // No mirror — we want the photo as the avatar will see itself.
+      ctx.drawImage(webcamPreview, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          setStatus(avatarStatus, "Capture failed (canvas returned no blob).", "error");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        webcamShot.src = url;
+        webcamShot.style.display = "block";
+        webcamPreview.style.display = "none";
+        webcamCapture.style.display = "none";
+        webcamRetake.style.display = "";
+        webcamUse.style.display = "";
+        // Stash the candidate blob on the button so "Use" picks it up.
+        webcamUse.dataset.ready = "1";
+        webcamUse._blob = blob;
+      }, "image/jpeg", 0.92);
+    });
+
+    webcamRetake.addEventListener("click", () => {
+      if (webcamShot.src && webcamShot.src.startsWith("blob:")) URL.revokeObjectURL(webcamShot.src);
+      webcamShot.removeAttribute("src");
+      webcamShot.style.display = "none";
+      webcamPreview.style.display = "block";
+      webcamCapture.style.display = "";
+      webcamRetake.style.display = "none";
+      webcamUse.style.display = "none";
+    });
+
+    webcamUse.addEventListener("click", () => {
+      const blob = webcamUse._blob;
+      if (!blob) return;
+      photoBlob = new File([blob], `webcam-${Date.now()}.jpg`, { type: "image/jpeg" });
+      // Reset the file input so a subsequent file pick still fires change.
+      photoInput.value = "";
+      closeWebcam();
+      showPhotoPreview(photoBlob, photoBlob.name);
+    });
+
+    createAvatarBtn.addEventListener("click", async () => {
+      const f = photoBlob || photoInput.files?.[0];
+      if (!f) { setStatus(avatarStatus, "Take or upload a photo first.", "error"); return; }
+      if (f.size > 4.5 * 1024 * 1024) { setStatus(avatarStatus, "Photo must be < 4.5 MB.", "error"); return; }
+      createAvatarBtn.disabled = true;
+      setStatus(avatarStatus, "Uploading photo to Anam — usually <60s for one-shot avatar…");
+      try {
+        const fd = new FormData();
+        fd.append("displayName", avatarName.value || "Édouard");
+        const filename = f instanceof File ? f.name : `photo-${Date.now()}.jpg`;
+        fd.append("imageFile", f, filename);
+        const r = await fetch("/api/avatar", { method: "POST", body: fd });
+        if (!r.ok) throw new Error(await apiErr(r));
+        const j = await r.json();
+        avatarId = j.id;
+        localStorage.setItem("anam:avatarId", avatarId);
+        setStatus(avatarStatus, `Avatar ready (${j.displayName} · ${avatarId.slice(0, 8)}…). Saved for next time. Click Start.`, "ok");
+        startBtn.disabled = false;
+        setStatus(sessionStatus, "Avatar ready. Click Start conversation.");
+      } catch (e) {
+        setStatus(avatarStatus, "Avatar creation failed: " + e.message, "error");
+      } finally {
+        createAvatarBtn.disabled = false;
+      }
+    });
+
+    startBtn.addEventListener("click", async () => {
+      startBtn.disabled = true;
+      setStatus(sessionStatus, "Minting session token…");
+      try {
+        const r = await fetch("/api/session-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            avatarId,
+            voiceId: voiceSel.value || undefined,
+          }),
+        });
+        if (!r.ok) throw new Error(await apiErr(r));
+        const { sessionToken } = await r.json();
+
+        setStatus(sessionStatus, "Connecting WebRTC stream…");
+        anamClient = createClient(sessionToken);
+        await anamClient.streamToVideoElement("personaVideo");
+        placeholder.style.display = "none";
+
+        setStatus(sessionStatus, "Live. Speak into your mic, or type below.", "ok");
+        stopBtn.disabled = false;
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+      } catch (e) {
+        setStatus(sessionStatus, "Could not start session: " + e.message, "error");
+        startBtn.disabled = false;
+      }
+    });
+
+    async function stopSession() {
+      if (!anamClient) return;
+      try { await anamClient.stopStreaming(); } catch {}
+      anamClient = null;
+      placeholder.style.display = "flex";
+      stopBtn.disabled = true;
+      msgInput.disabled = true;
+      sendBtn.disabled = true;
+      startBtn.disabled = false;
+      setStatus(sessionStatus, "Session ended.");
+    }
+
+    stopBtn.addEventListener("click", stopSession);
+    window.addEventListener("pagehide", stopSession);
+    window.addEventListener("beforeunload", stopSession);
+
+    sendBtn.addEventListener("click", async () => {
+      const t = msgInput.value.trim();
+      if (!t || !anamClient) return;
+      msgInput.value = "";
+      try {
+        if (typeof anamClient.sendUserMessage === "function") {
+          await anamClient.sendUserMessage(t);
+        } else if (typeof anamClient.talk === "function") {
+          await anamClient.talk(t);
+        } else {
+          setStatus(sessionStatus, "SDK doesn't expose a send-message helper in this version — just speak instead.", "error");
+        }
+      } catch (e) {
+        setStatus(sessionStatus, "Send failed: " + e.message, "error");
+      }
+    });
+    msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendBtn.click(); });
+
+    loadVoices();
+  </script>
+</body>
+</html>

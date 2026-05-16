@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Édouard — live Q&A</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d12;
+      --panel: #141821;
+      --border: #232936;
+      --text: #e6eaf2;
+      --muted: #8b94a7;
+      --accent: #10b981;
+      --accent-hover: #34d399;
+      --danger: #ff5c7a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 18px; min-height: 100vh; }
+    .video-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+    .placeholder {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 14px;
+      color: var(--muted); font-size: 14px; text-align: center; padding: 32px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+      padding: 4px 10px; border-radius: 100px;
+      background: rgba(16, 185, 129, 0.12); color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .dot.live { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .controls { display: flex; gap: 12px; align-items: center; }
+    button {
+      font: inherit; font-weight: 600;
+      padding: 12px 20px; border-radius: 100px;
+      border: none; cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button.primary { background: var(--accent); color: #052e1c; flex: 1; padding: 14px 22px; font-size: 15px; }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.primary:active:not(:disabled) { transform: scale(0.99); }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.danger { background: transparent; color: var(--danger); border: 1px solid rgba(255, 92, 122, 0.35); }
+    button.danger:hover { background: rgba(255, 92, 122, 0.1); }
+    .status {
+      font-size: 13px; color: var(--muted);
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--panel); border: 1px solid var(--border);
+    }
+    .status.error { color: var(--danger); border-color: rgba(255, 92, 122, 0.35); }
+    .text-input { display: flex; gap: 8px; }
+    .text-input input {
+      flex: 1;
+      padding: 10px 14px; border-radius: 100px;
+      border: 1px solid var(--border); background: #0e1219; color: var(--text);
+      font: inherit;
+    }
+    .text-input button { padding: 10px 18px; background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+    .text-input button:hover:not(:disabled) { background: #1c2230; }
+    .meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid currentColor; border-right-color: transparent;
+      border-radius: 50%; animation: spin 0.8s linear infinite;
+      display: inline-block; vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="meta">
+      <span class="badge"><span id="liveDot" class="dot"></span> <span id="liveLabel">Standby</span></span>
+      <span>Édouard · Keynoter co-founder</span>
+    </div>
+
+    <div class="video-wrap">
+      <video id="personaVideo" autoplay playsinline></video>
+      <div id="placeholder" class="placeholder">
+        <div style="font-size: 36px;">🎙️</div>
+        <div>Click <b>Start</b> to talk to Édouard live.<br/>~1s latency · powered by Anam.</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn" class="primary">Start conversation</button>
+      <button id="stopBtn" class="danger" style="display:none">End</button>
+    </div>
+
+    <div class="text-input" style="display:none" id="msgRow">
+      <input id="msg" type="text" placeholder="Type a question — or just talk into your mic" />
+      <button id="sendBtn">Send</button>
+    </div>
+
+    <div id="status" class="status">Ready when you are.</div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@anam-ai/js-sdk@latest";
+
+    const $ = (id) => document.getElementById(id);
+    const startBtn = $("startBtn");
+    const stopBtn = $("stopBtn");
+    const status = $("status");
+    const placeholder = $("placeholder");
+    const liveDot = $("liveDot");
+    const liveLabel = $("liveLabel");
+    const msg = $("msg");
+    const sendBtn = $("sendBtn");
+    const msgRow = $("msgRow");
+
+    let anamClient = null;
+
+    const setStatus = (txt, kind = "") => {
+      status.textContent = txt;
+      status.className = "status" + (kind ? " " + kind : "");
+    };
+    const setLive = (live) => {
+      liveLabel.textContent = live ? "Live" : "Standby";
+      liveDot.classList.toggle("live", live);
+    };
+
+    async function start() {
+      startBtn.disabled = true;
+      setStatus("", "");
+      status.innerHTML = '<span class="spinner"></span>Connecting to Édouard…';
+
+      try {
+        // 1. Fetch the pre-baked avatar + voice config.
+        const cfgR = await fetch("/api/embed-config");
+        const cfg = await cfgR.json();
+        if (!cfg.ready) throw new Error("Embed not configured (set ANAM_AVATAR_ID and ANAM_VOICE_ID in keynoter/.env).");
+
+        // 2. Mint a session token with that persona.
+        const tokR = await fetch("/api/session-token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ avatarId: cfg.avatarId, voiceId: cfg.voiceId }),
+        });
+        if (!tokR.ok) throw new Error(await tokR.text());
+        const { sessionToken } = await tokR.json();
+
+        // 3. Stream.
+        anamClient = createClient(sessionToken);
+        await anamClient.streamToVideoElement("personaVideo");
+
+        placeholder.style.display = "none";
+        startBtn.style.display = "none";
+        stopBtn.style.display = "inline-flex";
+        msgRow.style.display = "flex";
+        setLive(true);
+        setStatus("Live — speak into your mic, or type below.");
+      } catch (e) {
+        setStatus("Could not start: " + (e.message || e), "error");
+        startBtn.disabled = false;
+      }
+    }
+
+    async function stop() {
+      if (anamClient) { try { await anamClient.stopStreaming(); } catch {} anamClient = null; }
+      placeholder.style.display = "flex";
+      startBtn.style.display = "inline-flex";
+      stopBtn.style.display = "none";
+      msgRow.style.display = "none";
+      startBtn.disabled = false;
+      setLive(false);
+      setStatus("Session ended.");
+    }
+
+    startBtn.addEventListener("click", start);
+    stopBtn.addEventListener("click", stop);
+    window.addEventListener("pagehide", stop);
+    window.addEventListener("beforeunload", stop);
+
+    sendBtn.addEventListener("click", async () => {
+      const t = msg.value.trim(); if (!t || !anamClient) return;
+      msg.value = "";
+      try {
+        if (typeof anamClient.sendUserMessage === "function") await anamClient.sendUserMessage(t);
+        else if (typeof anamClient.talk === "function") await anamClient.talk(t);
+      } catch (e) { setStatus("Send failed: " + e.message, "error"); }
+    });
+    msg.addEventListener("keydown", (e) => { if (e.key === "Enter") sendBtn.click(); });
+  </script>
+</body>
+</html>

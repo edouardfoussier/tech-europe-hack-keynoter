@@ -38,3 +38,8 @@ public/renders/
 
 # claude code session state
 .claude/
+
+# Python (anam-spike)
+__pycache__/
+*.egg-info/
+.venv/
