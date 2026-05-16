@@ -42,11 +42,12 @@ export const runJob = async (jobId: string): Promise<void> => {
     stage = "analyze";
     await update(jobId, {
       status: "analyzing",
-      progressMessage: "Codex is reading the repo (this can take 5–10 min)…",
+      progressMessage: "Codex is reading the repo…",
     });
     const storyboard = await analyzeRepo({
       repoUrl: repo.url,
       repoLocalPath: repo.localPath,
+      onProgress: (message) => update(jobId, { progressMessage: message }),
     });
     await update(jobId, {
       storyboard,
