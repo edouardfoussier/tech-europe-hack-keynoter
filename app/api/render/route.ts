@@ -70,6 +70,7 @@ export async function POST(req: NextRequest) {
       serveUrl,
       id: "KeynotePromo",
       inputProps,
+      timeoutInMilliseconds: 120000,
     });
 
     const outDir = path.resolve(process.cwd(), "public", "renders");
@@ -83,6 +84,7 @@ export async function POST(req: NextRequest) {
       codec: "h264",
       outputLocation,
       inputProps,
+      timeoutInMilliseconds: 120000,
     });
 
     return NextResponse.json({
