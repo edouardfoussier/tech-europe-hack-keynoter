@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import { db, jobs, type JobStatus } from "@/core/db";
 import { logger, withLogContext } from "@/core/logger";
+import { writeWorkspaceAgentsMd } from "@/core/pipeline/agents-md";
 import { analyzeRepo } from "@/core/pipeline/analyze";
 import { cloneRepo, parseGithubUrl } from "@/core/pipeline/clone";
 import { renderVideo } from "@/core/pipeline/render";
@@ -58,6 +59,8 @@ export const runJob = (jobId: string): Promise<void> =>
         workspaceDir,
         signal,
       });
+      // Drop an AGENTS.md alongside the source — Codex auto-loads it.
+      await writeWorkspaceAgentsMd(workspaceDir);
       logger.info(
         { stage, durationMs: Date.now() - t1, owner: repo.owner, name: repo.name },
         "clone done",
@@ -74,6 +77,7 @@ export const runJob = (jobId: string): Promise<void> =>
         analyzeRepo({
           repoUrl: repo.url,
           repoLocalPath: repo.localPath,
+          workspaceDir,
           signal,
           onProgress: (message) => update(jobId, { progressMessage: message }),
         }),

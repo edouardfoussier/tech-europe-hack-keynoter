@@ -51,6 +51,7 @@ const labelForItem = (
 export const analyzeRepo = async (params: {
   repoUrl: string;
   repoLocalPath: string;
+  workspaceDir: string;
   onProgress?: ProgressFn;
   signal?: AbortSignal;
 }): Promise<Storyboard> => {
@@ -62,11 +63,13 @@ export const analyzeRepo = async (params: {
   const skillsDir = process.env.REMOTION_SKILLS_DIR ?? "/app/codex-skills";
 
   const thread = codex.startThread({
-    workingDirectory: params.repoLocalPath,
+    // CWD = workspaceDir (NOT the cloned source) so Codex auto-loads our
+    // <workspaceDir>/AGENTS.md into its developer prompt. The source repo
+    // sits at <workspaceDir>/source; tell Codex about it in the prompt.
+    workingDirectory: params.workspaceDir,
     skipGitRepoCheck: true,
-    // We run inside a Docker container with no bwrap support — disable Codex's
-    // own sandboxing. The container provides isolation; defaulting to "read-only"
-    // would block every shell command Codex tries to run.
+    // bigServer's kernel disables unprivileged userns, so Codex's default
+    // bwrap sandbox can't open. The Docker container is already isolation.
     sandboxMode: "danger-full-access",
     approvalPolicy: "never",
     additionalDirectories: [skillsDir],
