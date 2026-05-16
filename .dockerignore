@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.env*
+*.md
+.github
+docs
+prototype/generated
+prototype/out
+workspaces
+tsconfig.tsbuildinfo
