@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useState, useTransition } from "react";
 
 type JobView = {
   id: string;
@@ -29,6 +29,13 @@ export default function JobPage({
   const { id } = use(params);
   const [job, setJob] = useState<JobView | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [cancelling, startCancel] = useTransition();
+
+  const cancel = () => {
+    startCancel(async () => {
+      await fetch(`/api/jobs/${id}/cancel`, { method: "POST" });
+    });
+  };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: id is the loop key
   useEffect(() => {
@@ -85,10 +92,26 @@ export default function JobPage({
       </header>
 
       <section className="rounded-md border border-slate-800 bg-slate-900 p-5">
-        <div className="text-xs uppercase tracking-wide text-slate-500">
-          Status
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-xs uppercase tracking-wide text-slate-500">
+              Status
+            </div>
+            <div className="mt-1 font-mono text-lg text-slate-100">
+              {job.status}
+            </div>
+          </div>
+          {job.status !== "done" && job.status !== "failed" && (
+            <button
+              type="button"
+              onClick={cancel}
+              disabled={cancelling}
+              className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 transition hover:border-red-500 hover:text-red-300 disabled:opacity-60"
+            >
+              {cancelling ? "Cancelling…" : "Cancel"}
+            </button>
+          )}
         </div>
-        <div className="mt-1 font-mono text-lg text-slate-100">{job.status}</div>
         {job.progressMessage && (
           <div className="mt-3 text-sm text-slate-400">{job.progressMessage}</div>
         )}

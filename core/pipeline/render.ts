@@ -70,16 +70,27 @@ registerRoot(RemotionRoot);
   };
 };
 
-const runRemotion = (entry: string, output: string) =>
+const runRemotion = (entry: string, output: string, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new Error("aborted"));
+      return;
+    }
     const child = spawn(
       "bunx",
       ["remotion", "render", entry, "DemoVideo", output],
       { stdio: ["ignore", "inherit", "inherit"] },
     );
-    child.on("error", reject);
+    const onAbort = () => child.kill("SIGTERM");
+    signal?.addEventListener("abort", onAbort, { once: true });
+    child.on("error", (err) => {
+      signal?.removeEventListener("abort", onAbort);
+      reject(err);
+    });
     child.on("exit", (code) => {
-      if (code === 0) resolve();
+      signal?.removeEventListener("abort", onAbort);
+      if (signal?.aborted) reject(new Error("aborted"));
+      else if (code === 0) resolve();
       else reject(new Error(`remotion render exited with ${code}`));
     });
   });
@@ -87,11 +98,12 @@ const runRemotion = (entry: string, output: string) =>
 export const renderVideo = async (params: {
   workspaceDir: string;
   storyboard: Storyboard;
+  signal?: AbortSignal;
 }): Promise<string> => {
   const { entryPath, outputPath } = await writeStoryboardFiles(
     params.workspaceDir,
     params.storyboard,
   );
-  await runRemotion(entryPath, outputPath);
+  await runRemotion(entryPath, outputPath, params.signal);
   return outputPath;
 };

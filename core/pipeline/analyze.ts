@@ -52,6 +52,7 @@ export const analyzeRepo = async (params: {
   repoUrl: string;
   repoLocalPath: string;
   onProgress?: ProgressFn;
+  signal?: AbortSignal;
 }): Promise<Storyboard> => {
   const codex = new Codex();
   const thread = codex.startThread({
@@ -73,6 +74,7 @@ export const analyzeRepo = async (params: {
 
   const { events } = await thread.runStreamed(buildAnalyzePrompt(params), {
     outputSchema: jsonSchema as Record<string, unknown>,
+    signal: params.signal,
   });
 
   let lastAgentMessage = "";

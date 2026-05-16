@@ -6,6 +6,7 @@ import { logger, withLogContext } from "@/core/logger";
 import { analyzeRepo } from "@/core/pipeline/analyze";
 import { cloneRepo, parseGithubUrl } from "@/core/pipeline/clone";
 import { renderVideo } from "@/core/pipeline/render";
+import { registerJob, unregisterJob } from "./cancel-registry";
 
 const WORKSPACES_DIR = resolve(process.env.WORKSPACES_DIR ?? "./workspaces");
 
@@ -25,8 +26,16 @@ const update = async (
     .where(eq(jobs.id, jobId));
 };
 
+const isAbort = (e: unknown): boolean => {
+  if (e instanceof Error)
+    return e.name === "AbortError" || e.message === "aborted";
+  return false;
+};
+
 export const runJob = (jobId: string): Promise<void> =>
   withLogContext({ jobId }, async () => {
+    const ac = registerJob(jobId);
+    const signal = ac.signal;
     const t0 = Date.now();
     logger.info("job started");
     let stage: "clone" | "analyze" | "render" = "clone";
@@ -36,7 +45,6 @@ export const runJob = (jobId: string): Promise<void> =>
 
       const workspaceDir = join(WORKSPACES_DIR, jobId);
       await mkdir(workspaceDir, { recursive: true });
-      logger.info({ workspaceDir, repoUrl: job.repoUrl }, "workspace ready");
 
       // clone
       stage = "clone";
@@ -45,7 +53,11 @@ export const runJob = (jobId: string): Promise<void> =>
         status: "cloning",
         progressMessage: "Cloning repository…",
       });
-      const repo = await cloneRepo({ url: job.repoUrl, workspaceDir });
+      const repo = await cloneRepo({
+        url: job.repoUrl,
+        workspaceDir,
+        signal,
+      });
       logger.info(
         { stage, durationMs: Date.now() - t1, owner: repo.owner, name: repo.name },
         "clone done",
@@ -62,6 +74,7 @@ export const runJob = (jobId: string): Promise<void> =>
         analyzeRepo({
           repoUrl: repo.url,
           repoLocalPath: repo.localPath,
+          signal,
           onProgress: (message) => update(jobId, { progressMessage: message }),
         }),
       );
@@ -87,11 +100,8 @@ export const runJob = (jobId: string): Promise<void> =>
       stage = "render";
       const t3 = Date.now();
       await update(jobId, { status: "rendering" });
-      const videoPath = await renderVideo({ workspaceDir, storyboard });
-      logger.info(
-        { stage, durationMs: Date.now() - t3, videoPath },
-        "render done",
-      );
+      const videoPath = await renderVideo({ workspaceDir, storyboard, signal });
+      logger.info({ stage, durationMs: Date.now() - t3, videoPath }, "render done");
 
       await update(jobId, {
         status: "done",
@@ -100,13 +110,23 @@ export const runJob = (jobId: string): Promise<void> =>
       });
       logger.info({ totalMs: Date.now() - t0 }, "job done");
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      const stack = e instanceof Error ? e.stack : undefined;
-      logger.error({ stage, err: message, stack }, "job failed");
-      await update(jobId, {
-        status: "failed",
-        error: { stage, message },
-      });
+      if (signal.aborted || isAbort(e)) {
+        logger.warn({ stage }, "job cancelled");
+        await update(jobId, {
+          status: "failed",
+          error: { stage, message: "cancelled" },
+        });
+      } else {
+        const message = e instanceof Error ? e.message : String(e);
+        const stack = e instanceof Error ? e.stack : undefined;
+        logger.error({ stage, err: message, stack }, "job failed");
+        await update(jobId, {
+          status: "failed",
+          error: { stage, message },
+        });
+      }
+    } finally {
+      unregisterJob(jobId);
     }
   });
 
