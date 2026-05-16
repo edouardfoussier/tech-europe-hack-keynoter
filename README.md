@@ -17,6 +17,10 @@
   <em>&#x1F389; Built in 24h at the <a href="https://luma.com/paris-hackathon">{Tech: Europe} Paris AI Hackathon</a> &mdash; May 16, 2026</em>
 </p>
 
+<p align="center">
+  <img src="public/demo.gif" alt="Keynoter demo" width="720" />
+</p>
+
 ---
 
 ## Hackathon Project
@@ -35,29 +39,37 @@ The brief: ship something new, use at least one partner technology, and submit a
 
 ## How it works
 
-> **Pick a repo** &rarr; **Agents read it & gather signal** &rarr; **Storyboard composes scenes** &rarr; **Remotion renders the video**
+> **Drop in a repo, an avatar photo, and a voice sample** &rarr; **Agents deeply read the code & frame the GTM angle** &rarr; **Gradium clones the voice, fal animates the avatar** &rarr; **Remotion renders the keynote**
 
-You sign in with GitHub and pick a repository. Keynoter takes it from there — analyzing the code, pulling real GTM metrics, drafting a narrative, and rendering the whole thing as a motion-design keynote. No manual scripting, no slide decks, no After Effects.
+You give Keynoter three things: a GitHub repo link, an image of the presenter, and a short voice sample. From there it's hands-off — Codex Cloud reads the code in depth, a GTM agent positions the problem and pulls the metrics that matter, Gradium clones the voice from your sample to narrate the script, fal animates the avatar lip-synced to that narration, and Remotion stitches it all into a finished motion-designed video.
 
 ---
 
 ## Pipeline
 
-### &#x1F50D; Codex Cloud Analysis
+### &#x1F4E5; Inputs
 
-A Codex Cloud job clones the repo, reads the code, and figures out what the project actually does. It surfaces key features, architectural highlights, and the beats worth talking about — the substance the video will be built on.
+Three things from the user: a **GitHub repo URL**, an **avatar image** of the presenter, and a **voice sample** (a few seconds is enough). Everything downstream is automatic.
+
+### &#x1F50D; Deep Repo Analysis
+
+A Codex Cloud job clones the repo and reads it in depth — not just the README. It maps the architecture, identifies the actual differentiators, and drafts the narrative beats worth talking about.
 
 ### &#x1F4C8; GTM Agent
 
-A separate agent gathers external signal: GitHub stars, forks, contributors, npm/PyPI downloads, benchmark numbers, comparable projects, market framing. Goal: extract the metrics that make a demo memorable instead of generic.
+A second agent frames the problem the project solves and pulls external signal — stars, forks, contributors, package downloads, benchmarks, comparable projects, market context. Goal: a pitch with real numbers, not filler.
 
-### &#x1F39E; Storyboard Composition
+### &#x1F5E3; Voice Cloning with Gradium
 
-Analysis + metrics flow into a structured scene plan: intro, problem, solution, key features, metrics highlight, CTA. The scene plan is the contract — both the agent side and the render side can be swapped independently.
+The user's voice sample is sent to Gradium to clone their voice, then the storyboard script is narrated in that voice. Realtime TTS so iteration is cheap.
+
+### &#x1F464; Avatar Animation with fal
+
+The avatar image is animated and lip-synced to the Gradium narration via fal's generative media models — turning a still photo and an audio track into a talking presenter.
 
 ### &#x1F3AC; Remotion Render
 
-Scenes are programmatic Remotion compositions. Rendered server-side, delivered as a downloadable MP4 ready to drop in a launch tweet, a fundraising deck, or a docs hero.
+Scenes are programmatic Remotion compositions: intro, problem, solution, key features, metrics highlight, CTA — with the animated avatar layered in. Rendered server-side, delivered as a downloadable MP4 ready for a launch tweet, a fundraising deck, or a docs hero.
 
 ---
 
