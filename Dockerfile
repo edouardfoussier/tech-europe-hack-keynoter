@@ -64,7 +64,9 @@ COPY --from=deps /app/node_modules ./node_modules
 # Per-commit: just the build output + the few files Next needs at runtime.
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/drizzle ./drizzle
-COPY --from=build /app/package.json /app/bun.lock /app/next.config.ts /app/drizzle.config.ts /app/tsconfig.json ./
+COPY --from=build /app/remotion ./remotion
+COPY --from=build /app/public ./public
+COPY --from=build /app/remotion.config.ts /app/package.json /app/bun.lock /app/next.config.ts /app/drizzle.config.ts /app/tsconfig.json ./
 
 EXPOSE 3000
 
