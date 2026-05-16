@@ -28,3 +28,4 @@ out/
 # prototype output
 prototype/generated/
 prototype/out/
+workspaces/
