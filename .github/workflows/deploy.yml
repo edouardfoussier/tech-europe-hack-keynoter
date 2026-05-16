@@ -73,4 +73,9 @@ jobs:
             cd /opt/keynoter
             docker pull ${IMAGE}:${SHA}
             docker compose up -d --force-recreate --wait --wait-timeout 120
-            docker image prune -f
+            # Aggressive cleanup: removes every image not used by a running
+            # container plus all build cache. The previous "prune -f" only
+            # removed dangling images and let old keynoter:<sha> tags pile up
+            # (~50 GB after a few days).
+            docker image prune -af
+            docker builder prune -af
