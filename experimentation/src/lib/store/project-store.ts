@@ -114,8 +114,11 @@ export interface ProjectState {
   // Step 4 — generation artifacts
   audioBySegment: Record<string, GeneratedAudio>;
   videoBySegment: Record<string, GeneratedVideo>;
+  errorBySegment: Record<string, string>;
   setAudio: (audio: GeneratedAudio) => void;
   setVideo: (video: GeneratedVideo) => void;
+  setSegmentError: (segmentId: string, message?: string) => void;
+  clearGeneration: () => void;
   bubblePipEnabled: boolean;
   setBubblePipEnabled: (b: boolean) => void;
 
@@ -144,6 +147,7 @@ const initial = {
   segments: [],
   audioBySegment: {},
   videoBySegment: {},
+  errorBySegment: {},
   bubblePipEnabled: true,
   finalVideoUrl: undefined,
 };
@@ -204,6 +208,18 @@ export const useProjectStore = create<ProjectState>()(
         set((s) => ({
           videoBySegment: { ...s.videoBySegment, [video.segmentId]: video },
         })),
+      setSegmentError: (segmentId, message) =>
+        set((s) => {
+          const next = { ...s.errorBySegment };
+          if (message) {
+            next[segmentId] = message;
+          } else {
+            delete next[segmentId];
+          }
+          return { errorBySegment: next };
+        }),
+      clearGeneration: () =>
+        set({ audioBySegment: {}, videoBySegment: {}, errorBySegment: {} }),
       setBubblePipEnabled: (bubblePipEnabled) => set({ bubblePipEnabled }),
 
       setFinalVideoUrl: (finalVideoUrl) => set({ finalVideoUrl }),
@@ -237,6 +253,7 @@ export const useProjectStore = create<ProjectState>()(
         segments: s.segments,
         audioBySegment: s.audioBySegment,
         videoBySegment: s.videoBySegment,
+        errorBySegment: s.errorBySegment,
         bubblePipEnabled: s.bubblePipEnabled,
         finalVideoUrl: s.finalVideoUrl,
       }),
