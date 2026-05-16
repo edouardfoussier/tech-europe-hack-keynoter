@@ -10,7 +10,7 @@ import { runCodexStage } from "./codex-events";
 type ProgressFn = (message: string) => Promise<void> | void;
 
 const buildPrompt = (design: DesignSystem, content: ContentExtract) =>
-  `Plan a ~60-90 second motion-design demo video as 3-8 scene briefs.
+  `Plan a 60-second motion-design demo video as 3-8 scene briefs.
 
 You already have everything you need — DO NOT read repo files.
 
@@ -37,11 +37,28 @@ ${JSON.stringify(design, null, 2)}
 - id: kebab-case
 - filename: PascalCase .tsx
 - kind: one of the allowed values
-- durationInFrames: at 30fps. Total across all scenes should sum to 1800-2700.
+- durationInFrames: at 30fps. Total across ALL scenes MUST equal exactly 1800
+  (60 seconds @ 30fps). Distribute that budget across the scenes you pick.
+  Hard cap — the downstream lipsync model rejects audio longer than 60s.
 - brief: A concrete instruction set the scene generator will follow.
   Reference exact copy from the content extract, exact tokens from the
   design system, and the specific feature/screen this scene anchors to.
   Be specific about what animates and how.
+
+## Narration (single continuous voiceover)
+Also produce a \`narration\` field: a first-person voiceover script for the
+**entire** video, spoken in one continuous take by the project's maker.
+- Length target: ~150 words (≈ 60s at 2.5 words/sec). HARD CAP at 170
+  words — TTS pacing varies and the downstream lipsync model rejects
+  audio longer than 60s. Err on the shorter side.
+- Tone: conversational, slightly punchy, like a founder pitching live —
+  not a corporate voiceover. Short sentences. No "we are delighted to" /
+  "today we are excited" fluff.
+- Structure: hook (problem the project solves) → what it is →
+  the key feature(s) shown in the scenes → outcome / why it matters → CTA.
+- Anchor to the same content + feature names you used in the scene briefs.
+- One continuous paragraph. NO scene labels, NO stage directions, NO
+  bracketed annotations. Just the spoken words, end-to-end.
 
 Return ONLY the JSON matching the outputSchema. No prose.`;
 

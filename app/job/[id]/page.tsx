@@ -7,13 +7,7 @@ type JobView = {
   repoOwner: string;
   repoName: string;
   repoUrl: string;
-  status:
-    | "queued"
-    | "cloning"
-    | "analyzing"
-    | "rendering"
-    | "done"
-    | "failed";
+  status: "queued" | "cloning" | "analyzing" | "rendering" | "done" | "failed";
   progressMessage: string | null;
   error: { stage: string; message: string } | null;
   hasVideo: boolean;
@@ -113,7 +107,9 @@ export default function JobPage({
           )}
         </div>
         {job.progressMessage && (
-          <div className="mt-3 text-sm text-slate-400">{job.progressMessage}</div>
+          <div className="mt-3 text-sm text-slate-400">
+            {job.progressMessage}
+          </div>
         )}
         {job.error && (
           <div className="mt-4 rounded bg-red-950 p-3 text-sm text-red-200">

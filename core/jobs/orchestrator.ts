@@ -1,6 +1,6 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, type JobStatus, jobs } from "@/core/db";
 import { logger, withLogContext } from "@/core/logger";
 import { writeWorkspaceAgentsMd } from "@/core/pipeline/agents-md";
@@ -142,9 +142,54 @@ export const runJob = (jobId: string): Promise<void> =>
     }
   });
 
-export const createJob = async (repoUrl: string) => {
+/**
+ * Look up the most recent `done` job for the given repo (owner+name).
+ * Returns the row only if its on-disk video still exists — stale rows are
+ * skipped so we don't hand the caller a path that will 404 on read.
+ */
+export const findCachedJob = async (repoUrl: string) => {
+  const parsed = parseGithubUrl(repoUrl);
+  if (!parsed) return null;
+  const rows = await db
+    .select()
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.repoOwner, parsed.owner),
+        eq(jobs.repoName, parsed.name),
+        eq(jobs.status, "done"),
+      ),
+    )
+    .orderBy(desc(jobs.updatedAt))
+    .limit(5);
+  for (const row of rows) {
+    if (!row.videoPath) continue;
+    try {
+      await stat(row.videoPath);
+      return row;
+    } catch {
+      /* file missing on disk; try next */
+    }
+  }
+  return null;
+};
+
+export const createJob = async (
+  repoUrl: string,
+  options: { reuseCache?: boolean } = { reuseCache: true },
+) => {
   const parsed = parseGithubUrl(repoUrl);
   if (!parsed) throw new Error("Invalid GitHub URL");
+  if (options.reuseCache !== false) {
+    const cached = await findCachedJob(repoUrl);
+    if (cached) {
+      logger.info(
+        { jobId: cached.id, owner: cached.repoOwner, name: cached.repoName },
+        "job cache hit — reusing prior render",
+      );
+      return cached;
+    }
+  }
   const [row] = await db
     .insert(jobs)
     .values({

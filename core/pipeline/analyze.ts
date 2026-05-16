@@ -1,4 +1,5 @@
 import type { Storyboard } from "@/core/types";
+import { type AppBundle, bootAndCapture } from "./boot-and-capture";
 import { extractContent } from "./extract-content";
 import { extractDesignSystem } from "./extract-design";
 import { generateScene } from "./generate-scene";
@@ -8,6 +9,7 @@ type ProgressFn = (message: string) => Promise<void> | void;
 
 export type AnalyzeResult = {
   storyboard: Storyboard;
+  appBundle: AppBundle | null;
 };
 
 export const analyzeRepo = async (params: {
@@ -18,13 +20,13 @@ export const analyzeRepo = async (params: {
   onProgress?: ProgressFn;
   onSceneProgress?: (done: number, total: number) => Promise<void> | void;
 }): Promise<AnalyzeResult> => {
-  const { workspaceDir, signal, onProgress } = params;
+  const { repoLocalPath, workspaceDir, signal, onProgress } = params;
   const log = async (m: string) => {
     if (onProgress) await onProgress(m);
   };
 
-  await log("Extracting design system + content (parallel)…");
-  const [design, content] = await Promise.all([
+  await log("Extracting design + content + booting app (parallel)…");
+  const [design, content, appBundle] = await Promise.all([
     extractDesignSystem({
       workspaceDir,
       signal,
@@ -34,6 +36,12 @@ export const analyzeRepo = async (params: {
       workspaceDir,
       signal,
       onProgress: (m) => log(`[content] ${m}`),
+    }),
+    bootAndCapture({
+      repoPath: repoLocalPath,
+      workspaceDir,
+      signal,
+      onProgress: (m) => log(`[bundle] ${m}`),
     }),
   ]);
 
@@ -56,6 +64,7 @@ export const analyzeRepo = async (params: {
         design,
         content,
         brief,
+        appBundle,
         signal,
         onProgress: (m) => log(`[${brief.id}] ${m}`),
       });
@@ -72,7 +81,9 @@ export const analyzeRepo = async (params: {
       projectTitle: plan.projectTitle,
       tagline: plan.tagline,
       musicMood: plan.musicMood,
+      narration: plan.narration,
       scenes: sceneResults,
     },
+    appBundle,
   };
 };

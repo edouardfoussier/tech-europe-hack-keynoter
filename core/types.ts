@@ -74,6 +74,11 @@ export const ScenePlanSchema = z.object({
   tagline: z.string(),
   musicMood: z.enum(["energetic", "calm", "bold", "playful"]),
   scenes: z.array(SceneBriefSchema).min(3).max(8),
+  narration: z
+    .string()
+    .describe(
+      "Conversational voiceover script narrating the entire demo, written from a founder/maker's first-person perspective. ~2.5 words per second of total runtime (sum of all scene durationInFrames / 30 fps). One continuous paragraph — no scene labels, no stage directions. Hook → problem → product walkthrough → outcome → CTA. Short punchy sentences. Will be spoken over the rendered silent demo by a cloned voice.",
+    ),
 });
 
 export const GeneratedSceneSchema = z.object({
@@ -105,6 +110,7 @@ export const StoryboardSchema = z.object({
   projectTitle: z.string(),
   tagline: z.string(),
   musicMood: z.enum(["energetic", "calm", "bold", "playful"]),
+  narration: z.string(),
   scenes: z
     .array(SceneSchema)
     .min(3)

@@ -17,10 +17,7 @@ export const POST = async (
   }
 
   const aborted = abortJob(id);
-  logger.info(
-    { jobId: id, aborted, status: job.status },
-    "cancel requested",
-  );
+  logger.info({ jobId: id, aborted, status: job.status }, "cancel requested");
   if (!aborted) {
     // Not running on this process (e.g. server restarted while job was queued).
     // Mark it failed so the UI stops polling.

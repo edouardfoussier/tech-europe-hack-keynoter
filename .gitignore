@@ -32,3 +32,9 @@ workspaces/
 
 # git worktrees
 .worktrees/
+
+# rendered keynote outputs
+public/renders/
+
+# claude code session state
+.claude/

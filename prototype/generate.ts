@@ -45,9 +45,12 @@ const jsonSchema = z.toJSONSchema(PrototypeOutputSchema, {
 console.log(`▶︎ Asking Codex to analyze ${repoPath}…`);
 const t0 = Date.now();
 
-const turn = await thread.run(buildPrompt({ repoUrl, repoLocalPath: repoPath }), {
-  outputSchema: jsonSchema as Record<string, unknown>,
-});
+const turn = await thread.run(
+  buildPrompt({ repoUrl, repoLocalPath: repoPath }),
+  {
+    outputSchema: jsonSchema as Record<string, unknown>,
+  },
+);
 
 const dtSec = ((Date.now() - t0) / 1000).toFixed(1);
 console.log(`✓ Codex returned in ${dtSec}s`);

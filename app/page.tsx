@@ -58,7 +58,8 @@ export default function HomePage() {
         </button>
         {error && <p className="text-sm text-red-400">{error}</p>}
         <p className="text-sm text-slate-500">
-          Public repos only · ~7–10 min · v0.1 — output isn&apos;t perfect, but it&apos;s real.
+          Public repos only · ~7–10 min · v0.1 — output isn&apos;t perfect, but
+          it&apos;s real.
         </p>
       </form>
     </main>
