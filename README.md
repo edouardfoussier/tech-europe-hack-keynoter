@@ -13,6 +13,24 @@
   <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-self--hosted-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
 </p>
 
+<p align="center">
+  <em>&#x1F389; Built in 24h at the <a href="https://luma.com/paris-hackathon">{Tech: Europe} Paris AI Hackathon</a> &mdash; May 16, 2026</em>
+</p>
+
+---
+
+## &#x1F3C6; Hackathon Project
+
+Keynoter was built from scratch on **May 16, 2026** at the **{Tech: Europe} Paris AI Hackathon** in Hexa, Paris &mdash; a one-day competition with a 10k&euro;+ prize pool across cash, hardware, and credits.
+
+The brief: ship something new, use at least one partner technology, and submit a public repo + 2-minute demo before 19:00. Keynoter was our answer &mdash; an automated pipeline that turns a GitHub repo into a launch-ready demo video.
+
+**Partner tech used:**
+
+- **OpenAI Codex Cloud** &mdash; reads the repo and drafts the narrative
+- **fal** &mdash; generative media for scene visuals
+- **Gradium** &mdash; realtime TTS for narration
+
 ---
 
 ## How it works
@@ -97,4 +115,4 @@ bun run lint         # Biome
 
 ## Status
 
-Early prototype — the pipeline is wired end-to-end (script &rarr; TTS &rarr; Aurora &rarr; Remotion render) and we're iterating on quality. See [`CLAUDE.md`](./CLAUDE.md) for working notes and architecture decisions.
+Hackathon prototype shipped on **2026-05-16**. The pipeline is wired end-to-end (script &rarr; TTS &rarr; Aurora &rarr; Remotion render) and we're iterating on quality post-event. See [`CLAUDE.md`](./CLAUDE.md) for working notes and architecture decisions.
