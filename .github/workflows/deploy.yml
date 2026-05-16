@@ -58,6 +58,7 @@ jobs:
                 env_file: .env
                 volumes:
                   - ./workspaces:/app/workspaces
+                  - ./codex:/root/.codex
                 labels:
                   - traefik.enable=true
                   - traefik.http.routers.keynoter.rule=Host(\`keynoter.tripot.dev\`)
