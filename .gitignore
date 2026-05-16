@@ -29,3 +29,6 @@ out/
 prototype/generated/
 prototype/out/
 workspaces/
+
+# git worktrees
+.worktrees/
