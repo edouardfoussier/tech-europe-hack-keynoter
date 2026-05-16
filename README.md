@@ -10,7 +10,7 @@
   <a href="https://www.remotion.dev/"><img src="https://img.shields.io/badge/Remotion-4-ff4f64?logo=remotion&logoColor=white" alt="Remotion" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://openai.com/"><img src="https://img.shields.io/badge/OpenAI-Codex-412991?logo=openai&logoColor=white" alt="OpenAI" /></a>
-  <a href="https://vercel.com/"><img src="https://img.shields.io/badge/Vercel-Fluid-black?logo=vercel" alt="Vercel" /></a>
+  <a href="https://www.docker.com/"><img src="https://img.shields.io/badge/Docker-self--hosted-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
 </p>
 
 ---
@@ -49,8 +49,9 @@ Scenes are programmatic Remotion compositions. Rendered server-side, delivered a
 
 - [Bun](https://bun.sh/) 1.0+ (or Node 20.9+)
 - A GitHub OAuth app
-- API keys for the LLM providers you want to route through (via [Vercel AI Gateway](https://vercel.com/docs/ai-gateway))
-- Postgres (Neon via Vercel Marketplace works out of the box)
+- API keys for OpenAI (Codex Cloud + LLM calls) and FAL AI
+- Postgres (local or hosted)
+- Docker + Docker Compose for self-hosted deploys
 
 ### Setup
 
@@ -63,7 +64,8 @@ Create `.env.local`:
 ```
 GITHUB_CLIENT_ID=...
 GITHUB_CLIENT_SECRET=...
-AI_GATEWAY_API_KEY=...
+OPENAI_API_KEY=sk-...
+FAL_KEY=...
 DATABASE_URL=postgres://...
 ```
 
@@ -84,11 +86,11 @@ bun run lint         # Biome
 |---|---|
 | **Framework** | Next.js 16 (App Router), React 19 |
 | **Video** | Remotion 4 (Player + server render) |
-| **AI** | OpenAI Codex Cloud, AI SDK v6, Vercel AI Gateway |
+| **AI** | OpenAI Codex Cloud, AI SDK v6 |
 | **Images** | FAL AI |
 | **Database** | Postgres + Drizzle ORM |
 | **Styling** | Tailwind CSS v4, Base UI |
-| **Hosting** | Vercel (Fluid Compute) |
+| **Hosting** | Self-hosted on a VPS (Docker Compose + Traefik) |
 | **Tooling** | Biome, Zod, Pino, Zustand |
 
 ---
