@@ -5,11 +5,11 @@ import { useProjectStore, type WizardStep } from "@/lib/store/project-store";
 import { cn } from "@/lib/utils";
 
 const STEPS: { id: WizardStep; label: string; sub: string }[] = [
-  { id: 1, label: "Projet", sub: "vidéo + chapters + cible" },
-  { id: 2, label: "Équipe", sub: "membres + clones" },
-  { id: 3, label: "Script", sub: "généré + éditable" },
-  { id: 4, label: "Génération", sub: "voix + avatars" },
-  { id: 5, label: "Rendu", sub: "preview + export" },
+  { id: 1, label: "Project", sub: "video · chapters · target" },
+  { id: 2, label: "Team", sub: "members · clones" },
+  { id: 3, label: "Script", sub: "draft · edit" },
+  { id: 4, label: "Generate", sub: "voice · avatars" },
+  { id: 5, label: "Render", sub: "preview · export" },
 ];
 
 export function Stepper() {
@@ -17,34 +17,44 @@ export function Stepper() {
 
   return (
     <nav aria-label="Étapes" className="w-full">
-      <ol className="flex w-full items-stretch justify-between gap-2 overflow-x-auto">
-        {STEPS.map((step) => {
+      <ol className="flex w-full items-stretch gap-3 overflow-x-auto pb-1">
+        {STEPS.map((step, i) => {
           const isActive = currentStep === step.id;
           const isDone = currentStep > step.id;
           return (
-            <li key={step.id} className="flex flex-1 min-w-[140px]">
+            <li key={step.id} className="flex flex-1 min-w-[180px]">
               <button
                 type="button"
                 onClick={() => goToStep(step.id)}
                 className={cn(
-                  "flex w-full items-start gap-3 rounded-lg border bg-card px-3 py-2 text-left transition-colors",
-                  isActive && "border-primary bg-primary/5 ring-2 ring-primary/20",
-                  !isActive && "border-border hover:bg-muted/40",
+                  "group flex w-full items-start gap-3 rounded-[var(--radius)] border px-4 py-3 text-left transition-colors",
+                  isActive
+                    ? "border-[color:var(--ink)] bg-[color:var(--paper)] shadow-[0_1px_0_rgba(0,0,0,0.04)]"
+                    : "border-[color:var(--line)] bg-[color:var(--paper)]/60 hover:bg-[color:var(--paper)]",
                 )}
               >
                 <span
                   className={cn(
-                    "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-mono font-bold",
-                    isActive && "bg-primary text-primary-foreground",
-                    isDone && "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300",
-                    !isActive && !isDone && "bg-muted text-muted-foreground",
+                    "flex size-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold",
+                    isActive &&
+                      "bg-[color:var(--ink)] text-[color:var(--paper)]",
+                    isDone &&
+                      "bg-[color:var(--brand)] text-white",
+                    !isActive && !isDone &&
+                      "bg-[color:var(--bg-elev)] text-[color:var(--ink-3)]",
                   )}
                 >
-                  {isDone ? <Check className="size-3.5" /> : step.id}
+                  {isDone ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    String(i + 1).padStart(2, "0")
+                  )}
                 </span>
                 <span className="flex flex-col leading-tight">
-                  <span className="text-sm font-semibold">{step.label}</span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="font-display text-base font-semibold tracking-tight">
+                    {step.label}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--ink-3)] mt-0.5">
                     {step.sub}
                   </span>
                 </span>

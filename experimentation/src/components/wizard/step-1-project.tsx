@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   FileVideo,
-  Image as ImageIcon,
   Loader2,
   Search,
   Sparkles,
@@ -18,19 +17,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { PaperPanel, SectionHead } from "@/components/editorial/editorial";
 import {
   useProjectStore,
   type Chapter,
@@ -207,35 +200,37 @@ export function Step1Project() {
       : 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="size-5 text-amber-500" />
-            Projet & contexte
-          </CardTitle>
-          <CardDescription>
-            Nom, langue de génération, logo (optionnel), et cible pour ajuster le
-            ton du script.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
+    <div className="flex flex-col gap-10">
+      {/* Project identity */}
+      <section>
+        <SectionHead
+          eyebrow={
+            <>
+              <Sparkles className="size-3 text-[color:var(--brand)]" />
+              Identity
+            </>
+          }
+          title={<>Name it, pick a language, drop a logo.</>}
+          blurb="Optional logo + chosen output language drive the script generation tone."
+        />
+        <PaperPanel className="grid gap-5 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="project-name">Nom du projet *</Label>
+            <Label htmlFor="project-name">Project name *</Label>
             <Input
               id="project-name"
               value={projectName}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder="Keynoter"
+              className="bg-background"
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="language">Langue de la vidéo</Label>
+            <Label htmlFor="language">Output language</Label>
             <Select
               value={language}
               onValueChange={(v) => setLanguage(v as Language)}
             >
-              <SelectTrigger id="language" className="w-full">
+              <SelectTrigger id="language" className="w-full bg-background">
                 <span
                   data-slot="select-value"
                   className="flex flex-1 text-left truncate"
@@ -254,8 +249,8 @@ export function Step1Project() {
           </div>
 
           <div className="grid gap-2 md:col-span-2">
-            <Label>Logo (optionnel)</Label>
-            <div className="flex items-center gap-3">
+            <Label>Logo (optional)</Label>
+            <div className="flex items-center gap-3 flex-wrap">
               <input
                 ref={logoInputRef}
                 type="file"
@@ -266,13 +261,14 @@ export function Step1Project() {
               <Button
                 variant="outline"
                 size="sm"
+                className="btn-pill"
                 onClick={() => logoInputRef.current?.click()}
               >
-                <Upload className="size-4" /> Importer un logo
+                <Upload className="size-4" /> Upload a logo
               </Button>
               {logoUrl && (
                 <div className="flex items-center gap-2">
-                  <div className="relative size-12 overflow-hidden rounded border bg-muted">
+                  <div className="relative size-12 overflow-hidden rounded border bg-[color:var(--bg-elev)]">
                     <Image
                       src={logoUrl}
                       alt="logo"
@@ -285,30 +281,32 @@ export function Step1Project() {
                     size="sm"
                     variant="ghost"
                     onClick={() => setLogo(undefined, undefined)}
+                    className="btn-pill"
                   >
-                    <X className="size-3" /> retirer
+                    <X className="size-3" /> Remove
                   </Button>
                 </div>
               )}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </PaperPanel>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileVideo className="size-5" />
-            Vidéo silencieuse + chapitres
-          </CardTitle>
-          <CardDescription>
-            Importe le MP4 généré par <code className="font-mono text-xs">keynoter</code> et le JSON de
-            chapitres pour aligner le script.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2">
+      {/* Silent video + chapters */}
+      <section>
+        <SectionHead
+          eyebrow={
+            <>
+              <FileVideo className="size-3" />
+              Inputs from keynoter
+            </>
+          }
+          title={<>Silent video + chapter map.</>}
+          blurb="Drop the MP4 your teammate generated, plus the JSON describing each slide's timing."
+        />
+        <PaperPanel className="grid gap-6 md:grid-cols-2">
           <div className="flex flex-col gap-3">
-            <Label>Vidéo silencieuse (MP4) *</Label>
+            <Label>Silent video (MP4) *</Label>
             <input
               ref={videoInputRef}
               type="file"
@@ -319,10 +317,10 @@ export function Step1Project() {
             <Button
               variant="outline"
               size="sm"
-              className="self-start"
+              className="btn-pill self-start"
               onClick={() => videoInputRef.current?.click()}
             >
-              <Upload className="size-4" /> Importer le MP4
+              <Upload className="size-4" /> Upload .mp4
             </Button>
             {silentVideoUrl && (
               <div className="flex flex-col gap-2">
@@ -330,21 +328,21 @@ export function Step1Project() {
                   src={silentVideoUrl}
                   controls
                   muted
-                  className="w-full rounded-md border bg-black"
+                  className="w-full rounded-[var(--radius)] border border-[color:var(--line)] bg-black"
                 />
-                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap gap-2 text-xs">
                   {silentVideoMeta.name && (
-                    <Badge variant="secondary" className="font-normal">
+                    <Badge variant="secondary" className="font-mono font-normal">
                       {silentVideoMeta.name}
                     </Badge>
                   )}
                   {silentVideoMeta.sizeKb && (
-                    <Badge variant="secondary" className="font-normal">
+                    <Badge variant="secondary" className="font-mono font-normal">
                       {(silentVideoMeta.sizeKb / 1024).toFixed(1)} MB
                     </Badge>
                   )}
                   {silentVideoMeta.durationSec && (
-                    <Badge variant="secondary" className="font-normal">
+                    <Badge variant="secondary" className="font-mono font-normal">
                       {silentVideoMeta.durationSec.toFixed(1)}s
                     </Badge>
                   )}
@@ -354,8 +352,8 @@ export function Step1Project() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <Label>Chapitres (JSON) *</Label>
-            <div className="flex items-center gap-2">
+            <Label>Chapters (JSON) *</Label>
+            <div className="flex items-center gap-2 flex-wrap">
               <input
                 ref={chaptersInputRef}
                 type="file"
@@ -366,13 +364,16 @@ export function Step1Project() {
               <Button
                 variant="outline"
                 size="sm"
+                className="btn-pill"
                 onClick={() => chaptersInputRef.current?.click()}
               >
-                <Upload className="size-4" /> Importer .json
+                <Upload className="size-4" /> Upload .json
               </Button>
               {chapters.length > 0 && (
-                <Badge variant="default" className="font-normal">
-                  {chapters.length} chapitres · {totalChapterDuration.toFixed(0)}s total
+                <Badge
+                  className="font-mono font-normal bg-[color:var(--brand)] text-white"
+                >
+                  {chapters.length} chapters · {totalChapterDuration.toFixed(0)}s
                 </Badge>
               )}
             </div>
@@ -381,63 +382,61 @@ export function Step1Project() {
               value={chaptersText}
               onChange={(e) => handleChaptersTextChange(e.target.value)}
               placeholder={`[\n  { "startSec": 0, "endSec": 8, "label": "Dashboard", "description": "..." },\n  ...\n]`}
-              className="font-mono text-xs"
+              className="font-mono text-xs bg-background"
             />
-            <p className="text-xs text-muted-foreground">
-              Format attendu : tableau de{" "}
-              <code className="font-mono">
-                {`{ startSec, endSec, label, description }`}
-              </code>
-              .
+            <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[color:var(--ink-3)]">
+              expected · array of {`{ startSec, endSec, label, description }`}
             </p>
           </div>
-        </CardContent>
-      </Card>
+        </PaperPanel>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="size-5" />
-            Cible & sponsor research (Tavily)
-          </CardTitle>
-          <CardDescription>
-            Optionnel — le contexte est injecté dans le prompt de génération du
-            script pour adresser explicitement le sponsor ou le jury.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      {/* Tavily target research */}
+      <section>
+        <SectionHead
+          eyebrow={
+            <>
+              <Search className="size-3" />
+              Audience research · Tavily
+            </>
+          }
+          title={<>Tailor the pitch to a sponsor.</>}
+          blurb="Optional — pulls public context about your target so the script speaks their language."
+        />
+        <PaperPanel className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
             <Input
               value={targetAudience ?? ""}
               onChange={(e) => setTargetAudience(e.target.value)}
-              placeholder="ex: fal.ai, Mistral AI, le jury de Paris AI Hack…"
-              className="flex-1 min-w-[200px]"
+              placeholder="ex: fal.ai, Mistral AI, the Paris AI Hack jury…"
+              className="flex-1 min-w-[200px] bg-background"
             />
             <Button
               onClick={runTavily}
               disabled={researching || !targetAudience?.trim()}
               variant="outline"
+              className="btn-pill"
             >
               {researching ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <Search className="size-4" />
               )}
-              Rechercher
+              Research
             </Button>
           </div>
           {tavilyContext && (
-            <Alert>
-              <ImageIcon className="size-4" />
-              <AlertTitle>Contexte récupéré</AlertTitle>
+            <Alert className="bg-[color:var(--bg-elev)] border-[color:var(--line)]">
+              <Sparkles className="size-4" />
+              <AlertTitle>Brief recovered</AlertTitle>
               <AlertDescription className="whitespace-pre-line text-xs">
                 {tavilyContext.slice(0, 600)}
                 {tavilyContext.length > 600 && "…"}
               </AlertDescription>
             </Alert>
           )}
-        </CardContent>
-      </Card>
+        </PaperPanel>
+      </section>
 
       <WizardNav nextDisabled={!canNext} />
     </div>

@@ -82,44 +82,49 @@ export function MemberCard({ member, index }: MemberCardProps) {
   };
 
   return (
-    <Card className="relative">
+    <Card className="relative bg-[color:var(--paper)] border-[color:var(--line)]">
       <CardHeader>
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <CardTitle className="flex items-center gap-2 text-base">
-            Membre {index + 1}
+          <CardTitle className="flex items-center gap-3 text-base">
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--ink-3)]">
+              cast · {String(index + 1).padStart(2, "0")}
+            </span>
             {member.gradiumVoiceId && (
-              <Badge variant="default" className="font-normal text-[10px]">
-                <CheckCircle2 className="size-3" /> voix clonée
+              <Badge className="font-mono font-normal text-[10px] bg-[color:var(--brand)] text-white">
+                <CheckCircle2 className="size-3" /> cloned
               </Badge>
             )}
           </CardTitle>
           <Button
             size="xs"
             variant="ghost"
+            className="btn-pill"
             onClick={() => removeMember(member.id)}
           >
-            <Trash2 className="size-3" /> Supprimer
+            <Trash2 className="size-3" /> Remove
           </Button>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid gap-3 md:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor={`name-${member.id}`}>Nom</Label>
+            <Label htmlFor={`name-${member.id}`}>Name</Label>
             <Input
               id={`name-${member.id}`}
               value={member.name}
               onChange={(e) => updateMember(member.id, { name: e.target.value })}
               placeholder="Édouard"
+              className="bg-background"
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor={`role-${member.id}`}>Rôle (optionnel)</Label>
+            <Label htmlFor={`role-${member.id}`}>Role (optional)</Label>
             <Input
               id={`role-${member.id}`}
               value={member.role ?? ""}
               onChange={(e) => updateMember(member.id, { role: e.target.value })}
               placeholder="ex: CTO, Founder, Designer…"
+              className="bg-background"
             />
           </div>
         </div>
@@ -140,7 +145,7 @@ export function MemberCard({ member, index }: MemberCardProps) {
         <Separator />
 
         <div className="grid gap-2">
-          <Label>Échantillon vocal (30-60s)</Label>
+          <Label>Voice sample (30-60s)</Label>
           <AudioRecorder
             onSample={setSample}
             minDurationSec={20}
@@ -151,14 +156,14 @@ export function MemberCard({ member, index }: MemberCardProps) {
             size="sm"
             onClick={handleClone}
             disabled={!sample || cloning}
-            className="self-start"
+            className="btn-pill self-start"
           >
             {cloning ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
               <Wand2 className="size-4" />
             )}
-            {member.gradiumVoiceId ? "Re-cloner ma voix" : "Cloner ma voix"}
+            {member.gradiumVoiceId ? "Re-clone voice" : "Clone voice"}
           </Button>
         </div>
       </CardContent>

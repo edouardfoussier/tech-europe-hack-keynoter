@@ -4,19 +4,13 @@ import { useRef } from "react";
 import Image from "next/image";
 import { CheckCircle2, ImagePlus, Sparkles, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { MemberCard } from "@/components/team/member-card";
+import { PaperPanel, SectionHead } from "@/components/editorial/editorial";
 import { useProjectStore } from "@/lib/store/project-store";
 import { WizardNav } from "./wizard-nav";
 
@@ -36,7 +30,7 @@ export function Step2Team() {
 
   const handleAdd = () => {
     if (members.length >= MAX_MEMBERS) {
-      toast.error(`Maximum ${MAX_MEMBERS} membres`);
+      toast.error(`Maximum ${MAX_MEMBERS} members`);
       return;
     }
     addMember({
@@ -60,76 +54,87 @@ export function Step2Team() {
   const clonedCount = members.filter((m) => m.gradiumVoiceId).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Alert>
+    <div className="flex flex-col gap-10">
+      <Alert className="bg-[color:var(--paper)] border-[color:var(--line)]">
         <Users className="size-4" />
-        <AlertTitle>Équipe (optionnelle, 0–{MAX_MEMBERS} membres)</AlertTitle>
+        <AlertTitle className="font-display text-base">
+          Team is optional (0–{MAX_MEMBERS})
+        </AlertTitle>
         <AlertDescription>
-          Si tu skip cette étape, la vidéo finale aura juste une voix off
-          générique. Chaque membre = selfie + ~30s d&apos;audio à cloner sur
-          Gradium.
+          Skip this step and you get a clean voice-over. Add members and they
+          each get a cloned voice + animated avatar on their lines.
         </AlertDescription>
       </Alert>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="flex items-center gap-2">
-              <Users className="size-5" />
-              Membres
-            </CardTitle>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="secondary" className="font-normal">
-                {members.length}/{MAX_MEMBERS} ajoutés
-              </Badge>
-              {clonedCount > 0 && (
-                <Badge variant="default" className="font-normal">
-                  <CheckCircle2 className="size-3" /> {clonedCount} voix
-                  clonée{clonedCount > 1 ? "s" : ""}
-                </Badge>
-              )}
-              <Button
-                onClick={handleAdd}
-                disabled={members.length >= MAX_MEMBERS}
-                size="sm"
+      {/* Members */}
+      <section>
+        <SectionHead
+          eyebrow={
+            <>
+              <Users className="size-3" />
+              Cast
+            </>
+          }
+          title={<>Up to five people, each in their own scene.</>}
+          blurb="Order = order of appearance in the intro and outro. Selfie + 30s of audio is all we need."
+        />
+        <div className="flex items-center justify-between gap-2 flex-wrap mb-5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant="secondary" className="font-mono font-normal">
+              {members.length}/{MAX_MEMBERS} members
+            </Badge>
+            {clonedCount > 0 && (
+              <Badge
+                className="font-mono font-normal bg-[color:var(--brand)] text-white"
               >
-                <UserPlus className="size-4" /> Ajouter un membre
-              </Button>
-            </div>
+                <CheckCircle2 className="size-3" /> {clonedCount} voice
+                {clonedCount > 1 ? "s" : ""} cloned
+              </Badge>
+            )}
           </div>
-          <CardDescription>
-            Ordre = ordre d&apos;apparition dans l&apos;intro et l&apos;outro.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {members.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">
-              Aucun membre — clique &laquo; Ajouter un membre &raquo; pour
-              commencer, ou passe directement à l&apos;étape suivante pour une
-              vidéo en voix off.
-            </p>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {members.map((member, idx) => (
-                <MemberCard key={member.id} member={member} index={idx} />
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          <Button
+            onClick={handleAdd}
+            disabled={members.length >= MAX_MEMBERS}
+            size="sm"
+            className="btn-pill bg-[color:var(--brand)] text-white hover:bg-[color:var(--brand-2)]"
+          >
+            <UserPlus className="size-4" /> Add member
+          </Button>
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ImagePlus className="size-5" />
-            Photo de groupe (optionnelle)
-          </CardTitle>
-          <CardDescription>
-            Affichée en bumper d&apos;intro et/ou en transition. Pas obligatoire
-            — on peut juste enchaîner les close-ups individuels.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        {members.length === 0 ? (
+          <PaperPanel className="items-center text-center py-12">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[color:var(--ink-3)] mb-2">
+              empty cast
+            </p>
+            <p className="text-[color:var(--ink-2)] max-w-sm">
+              No member added — hit{" "}
+              <span className="font-medium">&laquo; Add member &raquo;</span> to
+              start, or skip ahead to render with a generic voice-over.
+            </p>
+          </PaperPanel>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {members.map((member, idx) => (
+              <MemberCard key={member.id} member={member} index={idx} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Group photo */}
+      <section>
+        <SectionHead
+          eyebrow={
+            <>
+              <ImagePlus className="size-3" />
+              Group bumper
+            </>
+          }
+          title={<>Optional group photo for intro/outro.</>}
+          blurb="A 2-3s establishing shot before close-ups. Skip if you don't have one."
+        />
+        <PaperPanel>
           <input
             ref={groupPhotoRef}
             type="file"
@@ -141,16 +146,17 @@ export function Step2Team() {
             <Button
               variant="outline"
               size="sm"
+              className="btn-pill"
               onClick={() => groupPhotoRef.current?.click()}
             >
-              <ImagePlus className="size-4" /> Importer
+              <ImagePlus className="size-4" /> Upload group photo
             </Button>
             {groupPhotoUrl && (
               <>
-                <div className="relative size-20 overflow-hidden rounded border bg-muted">
+                <div className="relative size-24 overflow-hidden rounded-[var(--radius)] border border-[color:var(--line)] bg-[color:var(--bg-elev)]">
                   <Image
                     src={groupPhotoUrl}
-                    alt="groupe"
+                    alt="group"
                     fill
                     className="object-cover"
                     unoptimized
@@ -159,40 +165,47 @@ export function Step2Team() {
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="btn-pill"
                   onClick={() => setGroupPhoto(undefined, undefined)}
                 >
-                  <X className="size-3" /> retirer
+                  <X className="size-3" /> Remove
                 </Button>
               </>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </PaperPanel>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="size-5" />
-            Options de rendu
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex items-start gap-4">
-          <Switch
-            id="pip-toggle"
-            checked={bubblePipEnabled}
-            onCheckedChange={setBubblePipEnabled}
-          />
-          <div className="grid gap-0.5">
-            <Label htmlFor="pip-toggle" className="cursor-pointer">
-              Bubble PiP pendant le screen recording
-            </Label>
-            <p className="text-xs text-muted-foreground">
-              Affiche un avatar parlant en bas-droite au début de chaque
-              segment vidéo (5-8s). Désactiver = voix-off uniquement.
-            </p>
+      {/* PiP toggle */}
+      <section>
+        <SectionHead
+          eyebrow={
+            <>
+              <Sparkles className="size-3" />
+              Render options
+            </>
+          }
+          title={<>Picture-in-picture avatar during screen segments.</>}
+        />
+        <PaperPanel>
+          <div className="flex items-start gap-4">
+            <Switch
+              id="pip-toggle"
+              checked={bubblePipEnabled}
+              onCheckedChange={setBubblePipEnabled}
+            />
+            <div className="grid gap-1">
+              <Label htmlFor="pip-toggle" className="cursor-pointer">
+                Avatar bubble during screen recording
+              </Label>
+              <p className="text-sm text-[color:var(--ink-3)]">
+                Shows a talking avatar in the bottom-right corner for ~7s at the
+                start of each chapter. Turn off for pure voice-over.
+              </p>
+            </div>
           </div>
-        </CardContent>
-      </Card>
+        </PaperPanel>
+      </section>
 
       <WizardNav />
     </div>
