@@ -73,6 +73,9 @@ export const analyzeRepo = async (params: {
     sandboxMode: "danger-full-access",
     approvalPolicy: "never",
     additionalDirectories: [skillsDir],
+    // Task is well-scoped (read code, emit JSON) — we don't need deep
+    // chain-of-thought. Cuts wall time substantially.
+    modelReasoningEffort: "low",
   });
 
   const jsonSchema = z.toJSONSchema(StoryboardSchema, {

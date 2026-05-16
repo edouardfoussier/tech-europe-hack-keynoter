@@ -17,20 +17,25 @@ export const writeWorkspaceAgentsMd = async (workspaceDir: string) => {
 
 You are generating Remotion TSX scenes for a motion-design demo video.
 Your final output is a JSON document matching the user's outputSchema —
-NOT files written to disk. Read files, but do not edit them.
+NOT files written to disk. Read repo files only; do not execute, build,
+or modify them.
 
-## Reference: Remotion Agent Skills
+## Speed is the priority
 
-Read these for canonical Remotion patterns. Consult them before writing
-any scene:
+This task is well-scoped. Do not over-explore.
 
-- ${SKILLS_DIR}/remotion/SKILL.md — top-level best practices.
-- ${SKILLS_DIR}/remotion/rules/<topic>.md — deep dives on:
-  audio.md, audio-visualization.md, compositions.md, calculate-metadata.md,
-  display-captions.md, ffmpeg.md, get-audio-duration.md, get-video-dimensions.md,
-  get-video-duration.md, gifs.md, google-fonts.md, html-in-canvas.md,
-  images.md, import-srt-captions.md, light-leaks.md, local-fonts.md,
-  lottie.md, maplibre.md, 3d.md, and more.
+- Read at most ~20 source files: README, package.json, the entry point,
+  and the top-level files under app/ pages/ components/ src/.
+- DO NOT run shell commands beyond \`ls\`, \`find\`, \`cat\`/\`sed -n\` to
+  read files, and \`rg\`/\`grep\` to search.
+- DO NOT test runtimes (\`node -e\`, \`bun -e\`, \`python3\`, etc.). The
+  generated TSX is not executed in this sandbox.
+- DO NOT consult the Remotion skill files unless you are stuck on a
+  specific animation technique. The hard rules below already cover
+  everything you need for the common case. Skills live at
+  ${SKILLS_DIR}/remotion/{SKILL.md,rules/<topic>.md} if you genuinely
+  need a deep dive on audio, captions, fonts, etc.
+- When you have read enough, generate the JSON immediately.
 
 ## Hard rules for every generated TSX file
 
