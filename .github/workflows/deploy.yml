@@ -1,0 +1,62 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        run: docker build -t keynoter:latest .
+
+      - name: Save Docker image
+        run: docker save keynoter:latest | gzip > keynoter.tar.gz
+
+      - name: Copy image to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: 51.68.32.221
+          username: ubuntu
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: keynoter.tar.gz
+          target: /tmp
+
+      - name: Deploy on server
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: 51.68.32.221
+          username: ubuntu
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            docker load < /tmp/keynoter.tar.gz
+            rm /tmp/keynoter.tar.gz
+            mkdir -p /opt/keynoter/workspaces
+            cat > /opt/keynoter/docker-compose.yml << 'COMPOSE'
+            services:
+              app:
+                image: keynoter:latest
+                container_name: keynoter
+                restart: unless-stopped
+                env_file: .env
+                volumes:
+                  - ./workspaces:/app/workspaces
+                labels:
+                  - traefik.enable=true
+                  - traefik.http.routers.keynoter.rule=Host(`keynoter.tripot.dev`)
+                  - traefik.http.routers.keynoter.tls.certresolver=le
+                  - traefik.http.services.keynoter.loadbalancer.server.port=3000
+                networks:
+                  - web
+            networks:
+              web:
+                external: true
+            COMPOSE
+            cd /opt/keynoter
+            docker compose up -d --force-recreate --wait --wait-timeout 120
+            docker image prune -f
