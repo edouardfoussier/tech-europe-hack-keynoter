@@ -1,7 +1,9 @@
+# syntax=docker/dockerfile:1.7
 FROM oven/bun:1.3-debian AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile
 
 FROM oven/bun:1.3-debian AS build
 WORKDIR /app
@@ -11,10 +13,10 @@ RUN bun run build
 
 FROM oven/bun:1.3-debian AS run
 WORKDIR /app
-ENV NODE_ENV=production
-ENV HOSTNAME=0.0.0.0
-ENV PORT=3000
-ENV REMOTION_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
+ENV NODE_ENV=production \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000 \
+    REMOTION_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -26,7 +28,13 @@ RUN apt-get update \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /app /app
+# node_modules in its own layer — only rebuilt when bun.lock changes.
+COPY --from=deps /app/node_modules ./node_modules
+
+# Per-commit: just the build output + the few files Next needs at runtime.
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/drizzle ./drizzle
+COPY --from=build /app/package.json /app/bun.lock /app/next.config.ts /app/drizzle.config.ts /app/tsconfig.json ./
 
 EXPOSE 3000
 
