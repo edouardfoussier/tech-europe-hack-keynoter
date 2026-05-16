@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import { db, jobs, type JobStatus } from "@/core/db";
+import { logger, withLogContext } from "@/core/logger";
 import { analyzeRepo } from "@/core/pipeline/analyze";
 import { cloneRepo, parseGithubUrl } from "@/core/pipeline/clone";
 import { renderVideo } from "@/core/pipeline/render";
@@ -24,54 +25,90 @@ const update = async (
     .where(eq(jobs.id, jobId));
 };
 
-export const runJob = async (jobId: string): Promise<void> => {
-  let stage: "clone" | "analyze" | "render" = "clone";
-  try {
-    const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
-    if (!job) throw new Error(`Job ${jobId} not found`);
+export const runJob = (jobId: string): Promise<void> =>
+  withLogContext({ jobId }, async () => {
+    const t0 = Date.now();
+    logger.info("job started");
+    let stage: "clone" | "analyze" | "render" = "clone";
+    try {
+      const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+      if (!job) throw new Error(`Job ${jobId} not found`);
 
-    const workspaceDir = join(WORKSPACES_DIR, jobId);
-    await mkdir(workspaceDir, { recursive: true });
+      const workspaceDir = join(WORKSPACES_DIR, jobId);
+      await mkdir(workspaceDir, { recursive: true });
+      logger.info({ workspaceDir, repoUrl: job.repoUrl }, "workspace ready");
 
-    // clone
-    stage = "clone";
-    await update(jobId, { status: "cloning", progressMessage: "Cloning repository…" });
-    const repo = await cloneRepo({ url: job.repoUrl, workspaceDir });
+      // clone
+      stage = "clone";
+      const t1 = Date.now();
+      await update(jobId, {
+        status: "cloning",
+        progressMessage: "Cloning repository…",
+      });
+      const repo = await cloneRepo({ url: job.repoUrl, workspaceDir });
+      logger.info(
+        { stage, durationMs: Date.now() - t1, owner: repo.owner, name: repo.name },
+        "clone done",
+      );
 
-    // analyze
-    stage = "analyze";
-    await update(jobId, {
-      status: "analyzing",
-      progressMessage: "Codex is reading the repo…",
-    });
-    const storyboard = await analyzeRepo({
-      repoUrl: repo.url,
-      repoLocalPath: repo.localPath,
-      onProgress: (message) => update(jobId, { progressMessage: message }),
-    });
-    await update(jobId, {
-      storyboard,
-      progressMessage: `${storyboard.scenes.length} scenes generated, rendering…`,
-    });
+      // analyze
+      stage = "analyze";
+      const t2 = Date.now();
+      await update(jobId, {
+        status: "analyzing",
+        progressMessage: "Codex is reading the repo…",
+      });
+      const storyboard = await withLogContext({ stage }, () =>
+        analyzeRepo({
+          repoUrl: repo.url,
+          repoLocalPath: repo.localPath,
+          onProgress: (message) => update(jobId, { progressMessage: message }),
+        }),
+      );
+      logger.info(
+        {
+          stage,
+          durationMs: Date.now() - t2,
+          sceneCount: storyboard.scenes.length,
+          totalFrames: storyboard.scenes.reduce(
+            (a, s) => a + s.durationInFrames,
+            0,
+          ),
+          title: storyboard.projectTitle,
+        },
+        "analyze done",
+      );
+      await update(jobId, {
+        storyboard,
+        progressMessage: `${storyboard.scenes.length} scenes generated, rendering…`,
+      });
 
-    // render
-    stage = "render";
-    await update(jobId, { status: "rendering" });
-    const videoPath = await renderVideo({ workspaceDir, storyboard });
+      // render
+      stage = "render";
+      const t3 = Date.now();
+      await update(jobId, { status: "rendering" });
+      const videoPath = await renderVideo({ workspaceDir, storyboard });
+      logger.info(
+        { stage, durationMs: Date.now() - t3, videoPath },
+        "render done",
+      );
 
-    await update(jobId, {
-      status: "done",
-      progressMessage: "Done",
-      videoPath,
-    });
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    await update(jobId, {
-      status: "failed",
-      error: { stage, message },
-    });
-  }
-};
+      await update(jobId, {
+        status: "done",
+        progressMessage: "Done",
+        videoPath,
+      });
+      logger.info({ totalMs: Date.now() - t0 }, "job done");
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      const stack = e instanceof Error ? e.stack : undefined;
+      logger.error({ stage, err: message, stack }, "job failed");
+      await update(jobId, {
+        status: "failed",
+        error: { stage, message },
+      });
+    }
+  });
 
 export const createJob = async (repoUrl: string) => {
   const parsed = parseGithubUrl(repoUrl);
@@ -84,5 +121,9 @@ export const createJob = async (repoUrl: string) => {
       repoUrl: `https://github.com/${parsed.owner}/${parsed.name}`,
     })
     .returning();
+  logger.info(
+    { jobId: row.id, owner: row.repoOwner, name: row.repoName },
+    "job created",
+  );
   return row;
 };
