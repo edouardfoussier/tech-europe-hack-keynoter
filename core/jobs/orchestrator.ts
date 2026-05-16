@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { and, desc, eq, isNotNull, ne } from "drizzle-orm";
-import { db, jobs, type JobStatus } from "@/core/db";
+import { eq } from "drizzle-orm";
+import { db, type JobStatus, jobs } from "@/core/db";
 import { logger, withLogContext } from "@/core/logger";
 import { writeWorkspaceAgentsMd } from "@/core/pipeline/agents-md";
 import { analyzeRepo } from "@/core/pipeline/analyze";
@@ -18,7 +18,6 @@ const update = async (
     progressMessage: string;
     storyboard: unknown;
     videoPath: string;
-    codexThreadId: string;
     error: { stage: string; message: string };
   }>,
 ) => {
@@ -26,25 +25,6 @@ const update = async (
     .update(jobs)
     .set({ ...patch, updatedAt: new Date() })
     .where(eq(jobs.id, jobId));
-};
-
-const findPriorThreadId = async (
-  repoUrl: string,
-  excludeJobId: string,
-): Promise<string | null> => {
-  const rows = await db
-    .select({ id: jobs.codexThreadId })
-    .from(jobs)
-    .where(
-      and(
-        eq(jobs.repoUrl, repoUrl),
-        ne(jobs.id, excludeJobId),
-        isNotNull(jobs.codexThreadId),
-      ),
-    )
-    .orderBy(desc(jobs.updatedAt))
-    .limit(1);
-  return rows[0]?.id ?? null;
 };
 
 const isAbort = (e: unknown): boolean => {
@@ -82,26 +62,27 @@ export const runJob = (jobId: string): Promise<void> =>
       // Drop an AGENTS.md alongside the source — Codex auto-loads it.
       await writeWorkspaceAgentsMd(workspaceDir);
       logger.info(
-        { stage, durationMs: Date.now() - t1, owner: repo.owner, name: repo.name },
+        {
+          stage,
+          durationMs: Date.now() - t1,
+          owner: repo.owner,
+          name: repo.name,
+        },
         "clone done",
       );
 
       // analyze
       stage = "analyze";
       const t2 = Date.now();
-      const resumeThreadId = await findPriorThreadId(job.repoUrl, jobId);
       await update(jobId, {
         status: "analyzing",
-        progressMessage: resumeThreadId
-          ? "Resuming previous analysis…"
-          : "Codex is reading the repo…",
+        progressMessage: "Codex is reading the repo…",
       });
-      const { storyboard, threadId } = await withLogContext({ stage }, () =>
+      const { storyboard } = await withLogContext({ stage }, () =>
         analyzeRepo({
           repoUrl: repo.url,
           repoLocalPath: repo.localPath,
           workspaceDir,
-          resumeThreadId,
           signal,
           onProgress: (message) => update(jobId, { progressMessage: message }),
         }),
@@ -110,20 +91,17 @@ export const runJob = (jobId: string): Promise<void> =>
         {
           stage,
           durationMs: Date.now() - t2,
-          resumed: !!resumeThreadId,
           sceneCount: storyboard.scenes.length,
           totalFrames: storyboard.scenes.reduce(
             (a, s) => a + s.durationInFrames,
             0,
           ),
           title: storyboard.projectTitle,
-          threadId,
         },
         "analyze done",
       );
       await update(jobId, {
         storyboard,
-        codexThreadId: threadId ?? undefined,
         progressMessage: `${storyboard.scenes.length} scenes generated, rendering…`,
       });
 
@@ -132,7 +110,10 @@ export const runJob = (jobId: string): Promise<void> =>
       const t3 = Date.now();
       await update(jobId, { status: "rendering" });
       const videoPath = await renderVideo({ workspaceDir, storyboard, signal });
-      logger.info({ stage, durationMs: Date.now() - t3, videoPath }, "render done");
+      logger.info(
+        { stage, durationMs: Date.now() - t3, videoPath },
+        "render done",
+      );
 
       await update(jobId, {
         status: "done",

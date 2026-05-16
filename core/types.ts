@@ -1,5 +1,86 @@
 import { z } from "zod";
 
+export const DesignSystemSchema = z.object({
+  background: z.string(),
+  foreground: z.string(),
+  primary: z.string(),
+  primaryForeground: z.string(),
+  accent: z.string(),
+  border: z.string(),
+  muted: z.string(),
+  mutedForeground: z.string(),
+  destructive: z.string().optional(),
+  fontFamilyHeading: z.string(),
+  fontFamilyBody: z.string(),
+  headingWeight: z.number().int().min(100).max(900),
+  baseRadiusPx: z.number(),
+  componentNotes: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string(),
+      }),
+    )
+    .max(8),
+});
+
+export const ContentExtractSchema = z.object({
+  projectName: z.string(),
+  tagline: z.string(),
+  heroText: z.string().nullable(),
+  features: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string(),
+      }),
+    )
+    .min(2)
+    .max(6),
+  ctaText: z.string(),
+  screens: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string(),
+      }),
+    )
+    .max(5),
+});
+
+export const SceneBriefSchema = z.object({
+  id: z.string(),
+  filename: z.string().regex(/^[A-Z][A-Za-z0-9]*\.tsx$/),
+  kind: z.enum([
+    "hook",
+    "problem",
+    "ui_demo",
+    "feature_highlight",
+    "metric",
+    "cta",
+  ]),
+  durationInFrames: z.number().int().positive(),
+  brief: z
+    .string()
+    .describe(
+      "Concrete instructions for this scene — exact copy, visual elements, anchor to extracted content and design tokens.",
+    ),
+});
+
+export const ScenePlanSchema = z.object({
+  projectTitle: z.string(),
+  tagline: z.string(),
+  musicMood: z.enum(["energetic", "calm", "bold", "playful"]),
+  scenes: z.array(SceneBriefSchema).min(3).max(8),
+});
+
+export const GeneratedSceneSchema = z.object({
+  id: z.string(),
+  filename: z.string().regex(/^[A-Z][A-Za-z0-9]*\.tsx$/),
+  durationInFrames: z.number().int().positive(),
+  tsx: z.string(),
+});
+
 export const SceneSchema = z.object({
   id: z.string().describe("kebab-case identifier, unique per scene"),
   filename: z
@@ -33,3 +114,8 @@ export const StoryboardSchema = z.object({
 
 export type Scene = z.infer<typeof SceneSchema>;
 export type Storyboard = z.infer<typeof StoryboardSchema>;
+export type DesignSystem = z.infer<typeof DesignSystemSchema>;
+export type ContentExtract = z.infer<typeof ContentExtractSchema>;
+export type SceneBrief = z.infer<typeof SceneBriefSchema>;
+export type ScenePlan = z.infer<typeof ScenePlanSchema>;
+export type GeneratedScene = z.infer<typeof GeneratedSceneSchema>;
