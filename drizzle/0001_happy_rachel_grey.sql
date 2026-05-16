@@ -1,0 +1,1 @@
+ALTER TABLE "jobs" ADD COLUMN "codex_thread_id" text;

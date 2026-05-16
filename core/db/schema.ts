@@ -25,6 +25,10 @@ export const jobs = pgTable("jobs", {
   storyboard: jsonb("storyboard").$type<unknown>(),
   videoPath: text("video_path"),
 
+  // Codex thread id captured after a successful analyze. Future jobs for
+  // the same repo resume this thread to skip the file-walking phase.
+  codexThreadId: text("codex_thread_id"),
+
   error: jsonb("error").$type<JobError | null>(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

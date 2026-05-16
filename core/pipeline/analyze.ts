@@ -2,7 +2,10 @@ import { Codex } from "@openai/codex-sdk";
 import { z } from "zod";
 import { logger } from "@/core/logger";
 import { StoryboardSchema, type Storyboard } from "../types";
-import { buildAnalyzePrompt } from "./prompt";
+import {
+  buildFreshAnalyzePrompt,
+  buildResumeAnalyzePrompt,
+} from "./prompt";
 
 type ProgressFn = (message: string) => Promise<void> | void;
 
@@ -48,44 +51,60 @@ const labelForItem = (
   }
 };
 
+export type AnalyzeResult = {
+  storyboard: Storyboard;
+  threadId: string | null;
+};
+
 export const analyzeRepo = async (params: {
   repoUrl: string;
   repoLocalPath: string;
   workspaceDir: string;
+  resumeThreadId?: string | null;
   onProgress?: ProgressFn;
   signal?: AbortSignal;
-}): Promise<Storyboard> => {
+}): Promise<AnalyzeResult> => {
   const codex = new Codex();
-
-  // Remotion's official "Agent Skills" — markdown best-practices the agent
-  // can consult while generating scenes. In Docker we bake them into
-  // /app/codex-skills; locally we point at a sibling checkout if present.
   const skillsDir = process.env.REMOTION_SKILLS_DIR ?? "/app/codex-skills";
 
-  const thread = codex.startThread({
-    // CWD = workspaceDir (NOT the cloned source) so Codex auto-loads our
-    // <workspaceDir>/AGENTS.md into its developer prompt. The source repo
-    // sits at <workspaceDir>/source; tell Codex about it in the prompt.
+  const threadOptions = {
     workingDirectory: params.workspaceDir,
     skipGitRepoCheck: true,
-    // bigServer's kernel disables unprivileged userns, so Codex's default
-    // bwrap sandbox can't open. The Docker container is already isolation.
-    sandboxMode: "danger-full-access",
-    approvalPolicy: "never",
+    sandboxMode: "danger-full-access" as const,
+    approvalPolicy: "never" as const,
     additionalDirectories: [skillsDir],
-    // Task is well-scoped (read code, emit JSON) — we don't need deep
-    // chain-of-thought. Cuts wall time substantially.
-    modelReasoningEffort: "low",
-  });
+    modelReasoningEffort: "low" as const,
+  };
+
+  const thread = params.resumeThreadId
+    ? codex.resumeThread(params.resumeThreadId, threadOptions)
+    : codex.startThread(threadOptions);
+
+  logger.info(
+    {
+      repoUrl: params.repoUrl,
+      resuming: !!params.resumeThreadId,
+      resumeThreadId: params.resumeThreadId ?? null,
+    },
+    "codex: starting analysis",
+  );
+
+  const prompt = params.resumeThreadId
+    ? buildResumeAnalyzePrompt({
+        repoUrl: params.repoUrl,
+        repoLocalPath: params.repoLocalPath,
+      })
+    : buildFreshAnalyzePrompt({
+        repoUrl: params.repoUrl,
+        repoLocalPath: params.repoLocalPath,
+      });
 
   const jsonSchema = z.toJSONSchema(StoryboardSchema, {
     target: "draft-2020-12",
     unrepresentable: "any",
   });
 
-  logger.info({ repoUrl: params.repoUrl }, "codex: starting analysis");
-
-  const { events } = await thread.runStreamed(buildAnalyzePrompt(params), {
+  const { events } = await thread.runStreamed(prompt, {
     outputSchema: jsonSchema as Record<string, unknown>,
     signal: params.signal,
   });
@@ -108,7 +127,6 @@ export const analyzeRepo = async (params: {
       if (label && params.onProgress) await params.onProgress(label);
     } else if (event.type === "item.completed") {
       const item = event.item;
-      // log command output + reasoning summaries at info; agent_message body at debug
       if (item.type === "command_execution") {
         logger.info(
           {
@@ -148,7 +166,7 @@ export const analyzeRepo = async (params: {
       logger.error({ codexEvent: "error", message: event.message }, "codex stream error");
     } else if (event.type === "turn.completed") {
       logger.info(
-        { codexEvent: "turn.completed", usage: event.usage, itemCounts },
+        { codexEvent: "turn.completed", usage: event.usage, itemCounts, threadId: thread.id },
         "codex turn completed",
       );
     }
@@ -179,5 +197,5 @@ export const analyzeRepo = async (params: {
     );
     throw new Error(`Storyboard schema validation failed: ${parsed.error.message}`);
   }
-  return parsed.data;
+  return { storyboard: parsed.data, threadId: thread.id ?? null };
 };
