@@ -55,6 +55,12 @@ export const analyzeRepo = async (params: {
   signal?: AbortSignal;
 }): Promise<Storyboard> => {
   const codex = new Codex();
+
+  // Remotion's official "Agent Skills" — markdown best-practices the agent
+  // can consult while generating scenes. In Docker we bake them into
+  // /app/codex-skills; locally we point at a sibling checkout if present.
+  const skillsDir = process.env.REMOTION_SKILLS_DIR ?? "/app/codex-skills";
+
   const thread = codex.startThread({
     workingDirectory: params.repoLocalPath,
     skipGitRepoCheck: true,
@@ -63,6 +69,7 @@ export const analyzeRepo = async (params: {
     // would block every shell command Codex tries to run.
     sandboxMode: "danger-full-access",
     approvalPolicy: "never",
+    additionalDirectories: [skillsDir],
   });
 
   const jsonSchema = z.toJSONSchema(StoryboardSchema, {

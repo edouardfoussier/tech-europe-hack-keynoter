@@ -6,9 +6,13 @@ export const buildAnalyzePrompt = (params: {
 The repo lives at: ${params.repoLocalPath}
 Public URL: ${params.repoUrl}
 
+Reference material:
+- The Remotion Agent Skills are available at /app/codex-skills/remotion. ALWAYS read /app/codex-skills/remotion/SKILL.md first for Remotion conventions. When you need depth on a specific topic (audio, captions, easing, fonts, etc.), consult /app/codex-skills/remotion/rules/<topic>.md.
+
 Your job:
-1. Read the repo. Focus on: README, package.json, the main entry point, and the top-level UI files (app/, pages/, components/, src/). Skim widely but cite specifics in the scenes.
-2. Produce a JSON document matching the provided outputSchema. The document describes an ordered list of Remotion scenes (TSX files) that together render the demo.
+1. Read the Remotion skill at /app/codex-skills/remotion/SKILL.md so your generated TSX follows Remotion's official patterns (timing via useCurrentFrame + interpolate, easing curves, springs, AbsoluteFill layouts).
+2. Read the repo at ${params.repoLocalPath}. Focus on: README, package.json, the main entry point, and the top-level UI files (app/, pages/, components/, src/). Skim widely but cite specifics in the scenes.
+3. Produce a JSON document matching the provided outputSchema. The document describes an ordered list of Remotion scenes (TSX files) that together render the demo.
 
 HARD RULES for every generated TSX file:
 - Default-export a React component whose name matches the filename without ".tsx".

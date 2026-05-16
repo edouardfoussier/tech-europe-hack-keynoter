@@ -28,6 +28,15 @@ RUN apt-get update \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
+# Remotion Agent Skills — markdown best-practices that we hand to Codex via
+# the SDK's additionalDirectories. Pulled with a sparse clone (~150 KB).
+RUN git clone --depth 1 --filter=blob:none --sparse \
+        https://github.com/remotion-dev/remotion.git /tmp/remotion \
+    && (cd /tmp/remotion && git sparse-checkout set packages/skills/skills) \
+    && mkdir -p /app/codex-skills \
+    && mv /tmp/remotion/packages/skills/skills/* /app/codex-skills/ \
+    && rm -rf /tmp/remotion
+
 # node_modules in its own layer — only rebuilt when bun.lock changes.
 COPY --from=deps /app/node_modules ./node_modules
 
