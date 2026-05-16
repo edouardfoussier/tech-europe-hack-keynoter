@@ -34,7 +34,7 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
           cache-from: type=gha,scope=keynoter
-          cache-to: type=gha,scope=keynoter,mode=max
+          cache-to: type=gha,scope=keynoter,mode=min
           provenance: false
 
       - name: Deploy on server
