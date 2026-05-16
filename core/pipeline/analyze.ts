@@ -57,6 +57,11 @@ export const analyzeRepo = async (params: {
   const thread = codex.startThread({
     workingDirectory: params.repoLocalPath,
     skipGitRepoCheck: true,
+    // We run inside a Docker container with no bwrap support — disable Codex's
+    // own sandboxing. The container provides isolation; defaulting to "read-only"
+    // would block every shell command Codex tries to run.
+    sandboxMode: "danger-full-access",
+    approvalPolicy: "never",
   });
 
   const jsonSchema = z.toJSONSchema(StoryboardSchema, {
