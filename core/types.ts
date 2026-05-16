@@ -9,7 +9,9 @@ export const DesignSystemSchema = z.object({
   border: z.string(),
   muted: z.string(),
   mutedForeground: z.string(),
-  destructive: z.string().optional(),
+  // OpenAI strict JSON schema rejects optional properties — every key
+  // in properties must also appear in `required`. Use nullable instead.
+  destructive: z.string().nullable(),
   fontFamilyHeading: z.string(),
   fontFamilyBody: z.string(),
   headingWeight: z.number().int().min(100).max(900),
