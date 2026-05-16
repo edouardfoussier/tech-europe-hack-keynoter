@@ -19,7 +19,7 @@
 
 ---
 
-## &#x1F3C6; Hackathon Project
+## Hackathon Project
 
 Keynoter was built from scratch on **May 16, 2026** at the **{Tech: Europe} Paris AI Hackathon** in Hexa, Paris &mdash; a one-day competition with a 10k&euro;+ prize pool across cash, hardware, and credits.
 
