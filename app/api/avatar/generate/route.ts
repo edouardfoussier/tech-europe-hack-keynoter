@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { configureFal, fal } from "@/lib/providers/fal";
 import {
   LIPSYNC_MODELS,
+  type LipsyncModelDef,
   type LipsyncModelId,
 } from "@/lib/providers/lipsync-models";
 
@@ -59,23 +60,56 @@ export async function POST(req: NextRequest) {
       audioUrl = audioUrlInput!;
     }
 
-    const input: Record<string, unknown> = {
-      image_url: imageUrl,
-      audio_url: audioUrl,
-      resolution,
+    const buildInput = (m: LipsyncModelDef, res: string) => {
+      const i: Record<string, unknown> = {
+        image_url: imageUrl,
+        audio_url: audioUrl,
+        resolution: res,
+      };
+      if (m.supportsTurbo && turboMode) i.turbo_mode = true;
+      if (m.acceptsPrompt && prompt) i.prompt = prompt;
+      return i;
     };
-    if (def.supportsTurbo && turboMode) {
-      input.turbo_mode = true;
-    }
-    if (def.acceptsPrompt && prompt) {
-      input.prompt = prompt;
-    }
+
+    const isDownstreamUnavailable = (e: unknown): boolean => {
+      const body = (e as { body?: unknown })?.body as
+        | { detail?: Array<{ type?: string }> }
+        | undefined;
+      return body?.detail?.some(
+        (d) => d?.type === "downstream_service_unavailable",
+      ) ?? false;
+    };
 
     const startedAt = Date.now();
-    const result = await fal.subscribe(def.falId, {
-      input,
-      logs: false,
-    });
+    let activeDef = def;
+    let activeResolution = resolution;
+    let usedFallback = false;
+    let result: Awaited<ReturnType<typeof fal.subscribe>>;
+    try {
+      result = await fal.subscribe(activeDef.falId, {
+        input: buildInput(activeDef, activeResolution),
+        logs: false,
+      });
+    } catch (err) {
+      if (modelId !== "aurora" && isDownstreamUnavailable(err)) {
+        console.warn(
+          `[lipsync] ${def.falId} downstream unavailable — falling back to aurora`,
+        );
+        activeDef = LIPSYNC_MODELS.aurora;
+        activeResolution = activeDef.resolutions.some(
+          (r) => r.value === resolution,
+        )
+          ? resolution
+          : "720p";
+        usedFallback = true;
+        result = await fal.subscribe(activeDef.falId, {
+          input: buildInput(activeDef, activeResolution),
+          logs: false,
+        });
+      } else {
+        throw err;
+      }
+    }
     const elapsedMs = Date.now() - startedAt;
 
     const data = result.data as {
@@ -85,7 +119,7 @@ export async function POST(req: NextRequest) {
     const videoUrl = data?.video?.url;
     if (!videoUrl) {
       return NextResponse.json(
-        { error: `No video in fal response (${def.falId})`, raw: data },
+        { error: `No video in fal response (${activeDef.falId})`, raw: data },
         { status: 502 },
       );
     }
@@ -94,10 +128,11 @@ export async function POST(req: NextRequest) {
       videoUrl,
       mimeType: data.video?.content_type ?? "video/mp4",
       duration: data.duration,
-      model: def.falId,
-      modelId,
-      resolution,
+      model: activeDef.falId,
+      modelId: activeDef.id,
+      resolution: activeResolution,
       elapsedMs,
+      fallbackFrom: usedFallback ? modelId : undefined,
     });
   } catch (err) {
     const anyErr = err as { status?: number; body?: unknown; message?: string };
