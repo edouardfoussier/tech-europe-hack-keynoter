@@ -45,12 +45,29 @@ ${JSON.stringify(design, null, 2)}
   design system, and the specific feature/screen this scene anchors to.
   Be specific about what animates and how.
 
-## Narration (single continuous voiceover)
-Also produce a \`narration\` field: a first-person voiceover script for the
+## Narration (single continuous voiceover) — HARD LENGTH RULES
+
+Produce a \`narration\` field: a first-person voiceover script for the
 **entire** video, spoken in one continuous take by the project's maker.
-- Length target: ~150 words (≈ 60s at 2.5 words/sec). HARD CAP at 170
-  words — TTS pacing varies and the downstream lipsync model rejects
-  audio longer than 60s. Err on the shorter side.
+
+### Length budget (NON-NEGOTIABLE)
+
+Real-world TTS (Gradium cloned voice) speaks at ~2.0 words/second, NOT 2.5.
+Lipsync (fal/OmniHuman) HARD-rejects audio > 60 seconds; the whole run fails.
+Target 55 seconds of speech to leave headroom for pacing drift.
+
+- **Target: 105 words.**
+- **HARD CAP: 120 words.** Going over fails the entire run. Count before
+  submitting.
+- If your draft is over, cut whole sentences — do NOT shorten them word by
+  word. Removing one sentence is better than shipping a script that fails.
+- Prefer 95 words over 120. Shorter is always safer.
+- Syllable density also matters — avoid stacks of long polysyllabic words
+  ("infrastructure", "orchestration") when a short one ("setup", "runs")
+  works. Long words burn the time budget faster than short ones.
+
+### Content rules
+
 - Tone: conversational, slightly punchy, like a founder pitching live —
   not a corporate voiceover. Short sentences. No "we are delighted to" /
   "today we are excited" fluff.
@@ -59,6 +76,14 @@ Also produce a \`narration\` field: a first-person voiceover script for the
 - Anchor to the same content + feature names you used in the scene briefs.
 - One continuous paragraph. NO scene labels, NO stage directions, NO
   bracketed annotations. Just the spoken words, end-to-end.
+- No em-dashes, ellipses, or parentheticals — they only inflate the word
+  count without helping TTS pacing.
+
+### Self-check before returning
+
+1. Word count ≤ 120. Count again.
+2. Read it aloud at a normal pace. If it feels >55s, cut a sentence.
+3. No long words you could swap for shorter ones.
 
 Return ONLY the JSON matching the outputSchema. No prose.`;
 
