@@ -142,16 +142,22 @@
       status.innerHTML = '<span class="spinner"></span>Connecting to Édouard…';
 
       try {
-        // 1. Fetch the pre-baked avatar + voice config.
+        // 1. Fetch the pre-baked avatar + voice config, then let ?avatar=…
+        //    and ?voice=… in the URL override them (handy for A/B testing
+        //    two avatars without restarting the server).
         const cfgR = await fetch("/api/embed-config");
         const cfg = await cfgR.json();
-        if (!cfg.ready) throw new Error("Embed not configured (set ANAM_AVATAR_ID and ANAM_VOICE_ID in keynoter/.env).");
+        const qs = new URLSearchParams(window.location.search);
+        const avatarId = qs.get("avatar") || cfg.avatarId;
+        const voiceId = qs.get("voice") || cfg.voiceId;
+        if (!avatarId) throw new Error("No avatarId — pass ?avatar=<id> or set ANAM_AVATAR_ID in keynoter/.env.");
+        if (!voiceId) throw new Error("No voiceId — pass ?voice=<id> or set ANAM_VOICE_ID in keynoter/.env.");
 
         // 2. Mint a session token with that persona.
         const tokR = await fetch("/api/session-token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ avatarId: cfg.avatarId, voiceId: cfg.voiceId }),
+          body: JSON.stringify({ avatarId, voiceId }),
         });
         if (!tokR.ok) throw new Error(await tokR.text());
         const { sessionToken } = await tokR.json();
