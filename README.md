@@ -128,3 +128,18 @@ bun run lint         # Biome
 ## Status
 
 Hackathon prototype shipped on **2026-05-16**. The pipeline is wired end-to-end (script &rarr; TTS &rarr; Aurora &rarr; Remotion render) and we're iterating on quality post-event. See [`CLAUDE.md`](./CLAUDE.md) for working notes and architecture decisions.
+
+---
+
+## Experiments
+
+The [`experiments/`](./experiments) folder is the **standalone lab** we built alongside Keynoter during the hackathon to de-risk the voice + avatar stack — a 3-way TTS playground (SLNG / Gradium / fal Lux), a lipsync comparator (OmniHuman / Aurora / VEED Fabric), a 4-way photo animation comparator (Kling family + Hailuo), and a CLI stress-test that's how we found the Aurora ~58s silent-truncation cap. Not required to run Keynoter — see its [README](./experiments/README.md) for the findings that fed back into the main app.
+
+---
+
+## Built by
+
+- **[Léopold Tripot](https://github.com/LeopoldTr)** &mdash; repo analysis, Codex Cloud pipeline, storyboard composer, Remotion scene library, self-hosted infra (Docker / Traefik).
+- **[Édouard Foussier](https://github.com/edouardfoussier)** &mdash; voice cloning + TTS (Gradium), avatar lipsync (fal Aurora), Tavily sponsor research, multilingual script generation, editorial design system, `experiments/` lab + Aurora stress-testing, post-hack live Q&A spike with Anam.
+
+In 24 hours at [{Tech: Europe} Paris AI Hackathon](https://luma.com/paris-hack), May 16 2026.
